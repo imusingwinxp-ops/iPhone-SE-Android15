@@ -9,7 +9,7 @@ BOOT="$SE1_WORK/boot"
 
 for f in "$SE1_WORK/busybox/busybox-arm64" "$G/vulkan.apex" "$G/gralloc.apex" "$G/drmhwc.apex" \
          "$G/gfx/hw/mapper.minigbm.so" "$BOOT/m1n1.bin" \
-         "$SE1_KBUILD/arch/arm64/boot/Image.gz" "$SE1_KBUILD/arch/arm64/boot/dts/apple/s8003-n69.dtb"; do
+         "$SE1_KBUILD/arch/arm64/boot/Image.gz" "$SE1_KBUILD/arch/arm64/boot/dts/apple/$SE1_DTB"; do
   [ -f "$f" ] || fail "missing $f - run the earlier steps first"
 done
 
@@ -28,6 +28,14 @@ install -m 0644 "$SE1_REPO/initramfs/se1-net.rc" "$SE1_REPO/initramfs/mapper.min
 install -m 0644 "$G/vulkan.apex" "$G/gralloc.apex" "$G/drmhwc.apex" "$ROOT/"
 cp -a "$G/gfx/." "$ROOT/gfx/"
 install -m 0644 "$HOME/.android/adbkey.pub" "$ROOT/adb_keys"
+if [ -d "$SE1_FW/lib/firmware" ]; then
+  say "Bundling peripheral firmwares ($SE1_BOARD) into initramfs"
+  mkdir -p "$ROOT/lib/firmware"
+  cp -a "$SE1_FW/lib/firmware/." "$ROOT/lib/firmware/"
+  ok "Bundled $(find "$ROOT/lib/firmware" -type f | wc -l) firmware files"
+else
+  say "No $SE1_FW/lib/firmware found (skipping peripheral firmwares; run scripts/15-firmware.sh for touch/Wi-Fi/BT/audio)"
+fi
 
 mkdir -p "$SE1_WORK/initramfs"
 CPIO="$SE1_WORK/initramfs/initramfs.cpio"
@@ -47,9 +55,9 @@ cat "$CPIO" "$CPIO.console" | gzip -9 > "$SE1_WORK/initramfs/initramfs.cpio.gz"
 rm -f "$CPIO" "$CPIO.console"
 ok "initramfs.cpio.gz ($(du -h "$SE1_WORK/initramfs/initramfs.cpio.gz" | cut -f1))"
 
-say "Packing the boot file"
+say "Packing the boot file ($SE1_BOARD -> $SE1_DTB)"
 cat "$BOOT/m1n1.bin" <(echo "chosen.bootargs=$SE1_BOOTARGS") \
-  "$SE1_KBUILD/arch/arm64/boot/dts/apple/s8003-n69.dtb" \
+  "$SE1_KBUILD/arch/arm64/boot/dts/apple/$SE1_DTB" \
   "$SE1_KBUILD/arch/arm64/boot/Image.gz" \
   "$SE1_WORK/initramfs/initramfs.cpio.gz" > "$BOOT/m1n1-android.bin"
 ls -lh "$BOOT/m1n1-android.bin"

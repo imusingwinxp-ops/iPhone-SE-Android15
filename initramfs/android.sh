@@ -114,6 +114,15 @@ rm -f $R/vendor/etc/vintf/manifest/android.hardware.sensors-multihal.xml
 cp /mapper.minigbm.xml $R/vendor/etc/vintf/manifest/mapper.minigbm.xml
 chmod 0644 $R/vendor/etc/vintf/manifest/mapper.minigbm.xml
 echo "ANDROID: minigbm gralloc installed, emulator gralloc disabled"
+if [ -d /lib/firmware ]; then
+  if [ -d $R/vendor/firmware ]; then
+    overlay $R/vendor/firmware
+  else
+    mkdir -p $R/vendor/firmware
+  fi
+  cp -a /lib/firmware/. $R/vendor/firmware/
+  echo "ANDROID: peripheral firmwares installed into /vendor/firmware"
+fi
 nbd-client -N userdata $H 10809 /dev/nbd6 &
 i=0
 until [ "$(cat /sys/block/nbd6/size 2>/dev/null)" -gt 0 ] 2>/dev/null; do

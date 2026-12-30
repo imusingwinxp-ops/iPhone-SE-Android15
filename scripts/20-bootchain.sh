@@ -3,8 +3,8 @@
 source "$(dirname "$0")/env.sh"
 mkdir -p "$SE1_WORK/boot" && cd "$SE1_WORK/boot"
 
-say "m1n1 (HoolockLinux fork)"
-[ -d m1n1-src ] || git clone --depth 1 --recursive https://github.com/HoolockLinux/m1n1 m1n1-src
+say "m1n1 (OrchardLinux fork, injects touch/Wi-Fi/BT syscfg calibration into DTB)"
+[ -d m1n1-src ] || git clone --depth 1 --recursive https://github.com/OrchardLinux/m1n1 m1n1-src
 export PATH="$HOME/.cargo/bin:$PATH"
 rustup target add aarch64-unknown-none-softfloat
 make -C m1n1-src -j"$(nproc)" ARCH=aarch64-linux-gnu-
