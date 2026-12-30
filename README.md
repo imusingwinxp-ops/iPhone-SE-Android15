@@ -103,7 +103,7 @@ run `export SE1_WORK=/path/to/folder` in every terminal first.
 
 ```bash
 sudo apt update && sudo apt install -y git
-git clone https://github.com/imusingwinxp-ops/iphone-se-android15 ~/iphone-se-android15
+git clone https://github.com/imusingwinxp-ops/iPhone-SE-Android15 ~/iphone-se-android15
 cd ~/iphone-se-android15
 ```
 
