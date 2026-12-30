@@ -1,8 +1,14 @@
 # Android 15 on the iPhone SE (1st generation)
 
-An experimental, **tethered, RAM-only** port of Android 15 to the original iPhone SE (2016, A9).
+**Your warranty is now void.
+
+I am not responsible for bricked devices, dead SD cards, thermonuclear war, or you getting fired because the alarm app failed. Please do some research if you have any concerns about features included in this project before flashing it! YOU are choosing to make these modifications, and if you point the finger at me for messing up your device, I will laugh at you. Hard. A lot. **
+
+An experimental, **tethered, RAM-only** port of Android 15 to the original iPhone SE (2016, A9) using Checkm8.
 Nothing is installed on the phone: it boots Linux and Android straight into memory over USB,
 and the Android system itself is served from your PC. Reboot the phone and it is an iPhone again.
+
+Please Note: This project is no longer being maintained for the near future. Please use compile and use the latest build given until the next build arrives. Please Note the next build may take a few months.
 
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
