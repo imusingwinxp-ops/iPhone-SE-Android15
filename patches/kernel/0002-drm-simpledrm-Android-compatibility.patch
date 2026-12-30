@@ -1,0 +1,59 @@
+From: iphone-se-android15 contributors
+Subject: [PATCH] drm/simpledrm: Android compatibility (driver name, ABGR8888 buffers)
+
+- Report the driver name as "vkms" so minigbm (Cuttlefish gralloc) accepts it.
+- Accept ABGR8888/XBGR8888 framebuffers (Android RGBA_8888) on an XRGB8888
+  scanout by swapping red/blue during the shadow-plane copy.
+---
+diff --git a/drivers/gpu/drm/sysfb/drm_sysfb_helper.h b/drivers/gpu/drm/sysfb/drm_sysfb_helper.h
+index 6dab27b41..182aecad0 100644
+--- a/drivers/gpu/drm/sysfb/drm_sysfb_helper.h
++++ b/drivers/gpu/drm/sysfb/drm_sysfb_helper.h
+@@ -121,7 +121,7 @@ int drm_sysfb_plane_helper_get_scanout_buffer(struct drm_plane *plane,
+ 					      struct drm_scanout_buffer *sb);
+ 
+ #define DRM_SYSFB_PLANE_NFORMATS(_num_native) \
+-	((_num_native) + 1)
++	((_num_native) + 3) /* se1: +ABGR8888 +XBGR8888 */
+ 
+ #define DRM_SYSFB_PLANE_FORMAT_MODIFIERS \
+ 	DRM_FORMAT_MOD_LINEAR, \
+diff --git a/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c b/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c
+index 13df09251..e31fe886d 100644
+--- a/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c
++++ b/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c
+@@ -200,6 +200,9 @@ static void drm_sysfb_memcpy(struct iosys_map *dst, const unsigned int *dst_pitc
+ 
+ static drm_sysfb_blit_func drm_sysfb_get_blit_func(u32 dst_format, u32 src_format)
+ {
++	/* se1: Android RGBA on XRGB8888 screen; the R/B swap works both ways */
++	if (dst_format == DRM_FORMAT_XRGB8888 && (src_format == DRM_FORMAT_ABGR8888 || src_format == DRM_FORMAT_XBGR8888))
++		return drm_fb_xrgb8888_to_xbgr8888;
+ 	if (src_format == dst_format) {
+ 		return drm_sysfb_memcpy;
+ 	} else if (src_format == DRM_FORMAT_XRGB8888) {
+diff --git a/drivers/gpu/drm/sysfb/simpledrm.c b/drivers/gpu/drm/sysfb/simpledrm.c
+index deaeb7d1f..1ab3edbff 100644
+--- a/drivers/gpu/drm/sysfb/simpledrm.c
++++ b/drivers/gpu/drm/sysfb/simpledrm.c
+@@ -830,6 +830,11 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
+ 
+ 	nformats = drm_sysfb_build_fourcc_list(dev, &format->format, 1,
+ 					       sdev->formats, ARRAY_SIZE(sdev->formats));
++	/* se1: also accept Android RGBA buffers (R/B swapped in blit) */
++	if (format->format == DRM_FORMAT_XRGB8888 && nformats + 2 <= ARRAY_SIZE(sdev->formats)) {
++		sdev->formats[nformats++] = DRM_FORMAT_ABGR8888;
++		sdev->formats[nformats++] = DRM_FORMAT_XBGR8888;
++	}
+ 
+ 	primary_plane = &sdev->primary_plane;
+ 	ret = drm_universal_plane_init(dev, primary_plane, 0, &simpledrm_primary_plane_funcs,
+@@ -888,7 +893,7 @@ DEFINE_DRM_GEM_FOPS(simpledrm_fops);
+ static struct drm_driver simpledrm_driver = {
+ 	DRM_GEM_SHMEM_DRIVER_OPS,
+ 	DRM_FBDEV_SHMEM_DRIVER_OPS,
+-	.name			= DRIVER_NAME,
++	.name			= "vkms", /* se1: minigbm compatibility */
+ 	.desc			= DRIVER_DESC,
+ 	.major			= DRIVER_MAJOR,
+ 	.minor			= DRIVER_MINOR,

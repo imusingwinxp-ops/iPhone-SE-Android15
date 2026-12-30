@@ -1,0 +1,58 @@
+#!/bin/sh
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /dev/binderfs
+mount -t devpts devpts /dev/pts
+mount -t binder binder /dev/binderfs && echo "BinderFS: OK"
+
+mount -t configfs configfs /sys/kernel/config
+for i in $(seq 1 20); do [ -n "$(ls /sys/class/udc 2>/dev/null)" ] && break; sleep 1; done
+UDC="$(ls /sys/class/udc 2>/dev/null | head -n1)"
+if [ -n "$UDC" ]; then
+  G=/sys/kernel/config/usb_gadget/dbg
+  mkdir -p $G && cd $G
+  echo 0x18d1 > idVendor
+  echo 0x4e42 > idProduct
+  mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/ncm.usb0 functions/acm.GS0
+  echo se1 > strings/0x409/serialnumber
+  echo "iPhone SE Linux" > strings/0x409/product
+  echo "NCM+ACM" > configs/c.1/strings/0x409/configuration
+  echo 02:00:00:00:00:01 > functions/ncm.usb0/dev_addr
+  echo 02:00:00:00:00:02 > functions/ncm.usb0/host_addr
+  ln -s functions/ncm.usb0 configs/c.1/
+  ln -s functions/acm.GS0 configs/c.1/
+  echo "$UDC" > UDC
+  cd /
+  sleep 2
+  ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up
+  telnetd -l /bin/sh && echo "USB: telnet ready"
+  (while true; do setsid sh </dev/ttyGS0 >/dev/ttyGS0 2>&1; sleep 1; done) &
+else
+  echo "USB: NO UDC FOUND"
+fi
+
+if grep -q 'se1.android=1' /proc/cmdline; then
+  if /bin/android.sh; then
+    if grep -q 'se1.hold=1' /proc/cmdline; then
+      echo "ANDROID: hold mode, staying in BusyBox"
+    else
+      D=/newroot/debug_ramdisk
+      cp /bin/busybox $D/busybox
+      mkdir -p $D/bin
+      chroot /newroot /debug_ramdisk/busybox --install -s /debug_ramdisk/bin
+      killall telnetd
+      sleep 1
+      PATH=/debug_ramdisk/bin:/system/bin chroot /newroot /debug_ramdisk/busybox telnetd -l /debug_ramdisk/bin/sh && echo "USB: telnet moved into Android root"
+      (nc 172.16.42.2 5556 < /dev/kmsg) &
+      echo "ANDROID: switching root to Android init"
+      sleep 3
+echo se1_nosleep > /sys/power/wake_lock 2>/dev/null  # se1: block suspend (USB/NBD)
+      exec switch_root /newroot /system/bin/init selinux_setup
+    fi
+  else
+    echo "ANDROID: setup failed, staying in BusyBox"
+  fi
+fi
+while true; do setsid cttyhack sh; done

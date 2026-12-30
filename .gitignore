@@ -1,0 +1,14 @@
+# Never commit firmware, images or personal keys
+*.img
+*.apex
+*.capex
+*.ipsw
+*.im4p
+*.zip
+*.bin
+*.cpio*
+adb_keys
+adbkey*
+block/
+*.shsh*
+__pycache__/

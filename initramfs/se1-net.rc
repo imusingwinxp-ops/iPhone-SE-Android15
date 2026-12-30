@@ -1,0 +1,14 @@
+on early-init
+    setprop sys.use_memfd true
+
+on post-fs-data
+    setprop sys.use_memfd true
+
+on property:sys.use_memfd=false
+    setprop sys.use_memfd true
+
+service se1netfix /system/bin/sh /data/se1/netfix.sh
+    class core
+    user root
+    group root
+    seclabel u:r:su:s0
