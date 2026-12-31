@@ -40,19 +40,23 @@ fi
 mkdir -p "$SE1_WORK/initramfs"
 CPIO="$SE1_WORK/initramfs/initramfs.cpio"
 (cd "$ROOT" && find . | cpio -o -H newc -R 0:0 --quiet > "$CPIO")
-# second archive with /dev/console (a device node needs root to create on disk, so write it directly)
-python3 - "$CPIO.console" << 'PY'
+# add /dev/console INSIDE the same archive (a device node needs root to create on disk, so write it
+# directly). It must not be a second, appended archive: m1n1 unpacks the initramfs itself and stops at
+# the first archive's end - that silently dropped files here before.
+python3 - "$CPIO" << 'PY'
 import sys
+p = sys.argv[1]; d = open(p, "rb").read()
+t = d.rfind(b"070701", 0, d.rfind(b"TRAILER!!!"))          # header of the trailer entry
 def ent(name, mode, rmaj=0, rmin=0, ino=1):
     n = name.encode() + b"\0"
     h = "070701" + "".join("%08X" % v for v in (ino, mode, 0, 0, 1, 0, 0, 0, 0, rmaj, rmin, len(n), 0))
     b = h.encode() + n
     return b + b"\0" * (-len(b) % 4)
-d = ent("dev", 0o040755, ino=900001) + ent("dev/console", 0o020600, 5, 1, ino=900002) + ent("TRAILER!!!", 0, ino=0)
-open(sys.argv[1], "wb").write(d + b"\0" * (-len(d) % 512))
+out = d[:t] + ent("dev/console", 0o020600, 5, 1, ino=900002) + ent("TRAILER!!!", 0, ino=0)
+open(p, "wb").write(out + b"\0" * (-len(out) % 512))
 PY
-cat "$CPIO" "$CPIO.console" | gzip -9 > "$SE1_WORK/initramfs/initramfs.cpio.gz"
-rm -f "$CPIO" "$CPIO.console"
+gzip -9 < "$CPIO" > "$SE1_WORK/initramfs/initramfs.cpio.gz"
+rm -f "$CPIO"
 ok "initramfs.cpio.gz ($(du -h "$SE1_WORK/initramfs/initramfs.cpio.gz" | cut -f1))"
 
 say "Packing the boot file ($SE1_BOARD -> $SE1_DTB)"

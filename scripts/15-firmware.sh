@@ -10,10 +10,16 @@
 # required slices directly from Apple's CDN and verifies every SHA-256.
 source "$(dirname "$0")/env.sh"
 
+export PATH="$HOME/.local/bin:$PATH"
 ORCHARD_BIN="${ORCHARD_BIN:-$(command -v orchard || true)}"
 if [ -z "$ORCHARD_BIN" ]; then
-  fail "orchard CLI not found in PATH. Install it from https://github.com/OrchardLinux/tools/releases and re-run."
+  say "Installing the OrchardLinux command line (third-party, from github.com/OrchardLinux/tools) into ~/.local/bin"
+  curl -fsSL https://github.com/OrchardLinux/tools/releases/latest/download/install.sh -o /tmp/orchard-install.sh
+  sh /tmp/orchard-install.sh --cli
+  ORCHARD_BIN="$(command -v orchard || true)"
+  [ -n "$ORCHARD_BIN" ] || fail "orchard CLI did not install - see https://github.com/OrchardLinux/tools"
 fi
+ok "$("$ORCHARD_BIN" --version)"
 
 say "Extracting peripheral firmwares for $SE1_BOARD into $SE1_FW"
 rm -rf "$SE1_FW"

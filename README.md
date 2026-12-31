@@ -44,13 +44,22 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 | Boot (checkm8 → PongoOS → m1n1 → Linux) | ✅ | tethered, from a PC, every boot |
 | Android 15 (16 KB pages) to home screen | ✅ | about 5 minutes per boot |
 | Display | ✅ | software rendering (SwiftShader + ANGLE) on the boot framebuffer |
+| **Touchscreen** | ✅ | **new:** OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | |
+| **Battery level & charging** | ✅ | **new:** real charge level in Android, fast charging works |
+| Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Control from the PC (mouse + keyboard) | ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy) |
-| Touchscreen | ❌ | driver work in progress, see [below](#touchscreen) |
-| Battery / charging status, audio, Wi-Fi, Bluetooth, cameras, cellular | ❌ | no drivers yet |
+| Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
+| Wi-Fi | ❌ | driver starts but wants a firmware file variant that isn't extracted yet; Android also needs its Wi-Fi HAL swapped |
+| Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
+| Cameras, cellular, sensors (motion, light) | ❌ | not started |
 | GPU acceleration | ❌ | everything is drawn by the CPU, so it is slow and gets warm |
 | Storage on the phone | — | not used; Android's partitions and `/data` live on your PC |
+
+> [!NOTE]
+> Expect the odd **"System UI isn't responding"** popup, especially in the first minutes after boot:
+> everything is drawn by the CPU, so apps sometimes miss Android's 5-second deadline. Tap **Wait**.
 
 <p align="center">
   <img src="docs/images/kernel-boot-log.jpg" width="200" alt="Linux kernel booting">
@@ -65,7 +74,7 @@ and the Android system itself is served from your PC. Reboot the phone and it is
  PC (Linux Mint)                                      iPhone SE (RAM only)
  ───────────────                                      ────────────────────
  turdusra1n  ── checkm8 bootrom exploit ───────────▶  PongoOS
- pongoterm   ── sends m1n1-android.bin ────────────▶  m1n1 → Linux kernel (HoolockLinux + patches)
+ pongoterm   ── sends m1n1-android.bin ────────────▶  m1n1 → Linux kernel (OrchardLinux + patches)
                                                         └─ initramfs (BusyBox)
                                                              ├─ USB gadget: network (NCM) + serial
  nbd-server  ◀── Android partitions over USB network ──┤    ├─ nbd-client → device-mapper → /newroot
@@ -74,11 +83,16 @@ and the Android system itself is served from your PC. Reboot the phone and it is
  adb / scrcpy ◀───────────── adb over TCP ─────────────└─ Android 15 init → home screen
 ```
 
-* **Kernel:** [HoolockLinux](https://github.com/HoolockLinux/linux) (Linux for A7–A11 devices)
-  with 16 KB pages, Rust Binder and Android options, plus small patches in
-  [`patches/kernel`](patches/kernel):
-  * CRC32 instruction emulation: the A9 lacks it, and Android 15's memory allocator uses it.
-  * simpledrm changes so Android's buffers can be shown on the screen the bootloader set up.
+* **Kernel:** [OrchardLinux](https://github.com/OrchardLinux/linux) (Linux for A7–A11 devices, with
+  iPhone SE device trees for touch, battery, charging, Wi-Fi, Bluetooth and audio) with 16 KB pages,
+  Rust Binder and Android options, plus one patch in [`patches/kernel`](patches/kernel): simpledrm
+  changes so Android's buffers can be shown on the screen the bootloader set up. (OrchardLinux already
+  emulates the CRC32 instructions the A9 lacks and Android 15 uses.)
+* **Bootloader:** OrchardLinux's [m1n1](https://github.com/OrchardLinux/m1n1), which also passes the
+  phone's own touch calibration to Linux.
+* **Firmware** for touch, Wi-Fi and Bluetooth is pulled from Apple's official iOS 15.8.8 restore image
+  by the [OrchardLinux command line](https://github.com/OrchardLinux/tools) on your PC (about 63 MB
+  downloaded) and packed into the initramfs.
 * **Android:** Google's official *Android 15 emulator* system image (the 16 KB-page arm64 variant),
   downloaded by you from Google and split into partitions.
 * **Graphics:** software Vulkan (SwiftShader), the minigbm buffer allocator and drm_hwcomposer,
@@ -90,7 +104,8 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 ## What you need
 
 * An **iPhone SE (1st generation)**, model **iPhone8,4**, tested on the TSMC chip variant
-  (`n69`). The Samsung variant (`n69u`) needs its own device tree file and is untested.
+  (`n69`). The Samsung variant (`n69u`) should work with `export SE1_BOARD=n69u` in every terminal,
+  but is untested.
 * A **USB-A to Lightning cable**. Some USB-C adapters and hubs break checkm8.
 * A PC with **Linux Mint 22.x** (64-bit, Intel/AMD). Other Ubuntu 24.04-based systems should work.
   * **50 GB free disk space**: about 20 GB stays in use, the rest is temporary.
@@ -137,6 +152,18 @@ cd ~/iphone-se-android15 && ./scripts/10-kernel.sh
 ```
 
 If it stops halfway (power cut, laptop lid), run it again and it carries on where it stopped.
+
+### Step 3b: Get the peripheral firmware (touch, Wi-Fi, Bluetooth)
+
+Installs the OrchardLinux command line into `~/.local/bin` if it's missing (third-party software from
+the same project as the kernel), then pulls just the firmware files needed for the SE out of Apple's
+iOS 15.8.8 restore image and checks every SHA-256. Nothing is stored in this repository.
+
+```bash
+cd ~/iphone-se-android15 && ./scripts/15-firmware.sh
+```
+
+Without this step everything still boots, but **touch won't work**.
 
 ### Step 4: Build m1n1 and pongoterm
 
@@ -259,33 +286,31 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | Screen backlit but black | Check `adb shell dumpsys SurfaceFlinger \| grep activeMode` shows `640x1136`. If it says `1024x768`, restart the composer: `adb root`, then `adb shell 'kill $(pidof android.hardware.composer.hwc3-service.drm)'`. |
 | Phone gets hot / slow | Normal: everything is drawn by the CPU with no power management yet. Let it cool down. Don't let it **charge** while it's very cold (below about 5 °C). |
 | `scrcpy` errors about `NoSuchMethodException` | You're using an old packaged scrcpy. Use `scripts/screen.sh`, which uses the up-to-date one from Step 2. |
-| Settings shows "emulated device" | The emulator image's model name. `android.sh` replaces the model and brand at boot (new, still being tested). |
+| Settings shows "emulated device" / "sdk_gphone" | `android.sh` swaps the model and brand to iPhone SE / Apple at boot: the boot log should show `se1: identity patched`. |
+| Touch doesn't respond | See [Touchscreen](#touchscreen). `grep -a apple-z2 ~/se1-work/boot-kmsg.log` shows how far the driver got. `Direct firmware load ... failed` means Step 3b was skipped. |
+| Stuck at "Pixel is starting", phone hot, load > 20 | Something is busy-looping. Check `adb shell top -b -n1 -m 8`. The emulator's `libgoldfish-rild` (mobile radio) and `goldfish-logcat` are switched off by `android.sh`; tell us if another one shows up. |
+| m1n1 build: `undefined reference to __aarch64_ldclr8_acq` | Fixed in `scripts/20-bootchain.sh` (adds `-mno-outline-atomics`). Delete `~/se1-work/boot/m1n1-src` and re-run Step 4 if you built it before this fix. |
+| m1n1 on the phone says `Devicetree found but no kernel` | The kernel build didn't finish, so `Image.gz` was missing when Step 8 ran. Re-run Step 3, then Step 8. |
 
 ### Touchscreen
 
-The SE's touch controller wiring is identical to the iPhone 6s. From the iOS device tree
-(`/arm-io/spi2/multi-touch`), it uses:
+Touch comes from OrchardLinux's `apple-z2` driver. Four things all have to be in place, and each one
+silently breaks touch if it's missing:
 
-* bus **spi2**
-* reset on **GPIO 75**
-* interrupt on **GPIO 142**
-* chip select on **GPIO 44**
+1. **The firmware** `apple/n69-fwstart.z2fw` from Step 3b, inside the initramfs, so the driver finds
+   it during early boot. The boot log should show `apple-z2 spi2.0: family 87`, `sensor 25x10`, and
+   `input: iPhone8,4 Touchscreen`.
+2. **The power supplies**: the Chestnut and Antigua PMIC touch rails. These need
+   `CONFIG_REGULATOR` + `CONFIG_REGULATOR_APPLE_PMIC_TOUCH`. Without `CONFIG_REGULATOR`, the
+   kernel pretends the power is on and the controller never answers.
+3. **The 32 kHz touch clock**: `CONFIG_COMMON_CLK_APPLE_T8010_TOUCH`.
+4. **The calibration**, which OrchardLinux's m1n1 copies from the phone at every boot.
 
-To experiment, build the kernel with `SE1_TOUCH=1 ./scripts/10-kernel.sh`. That applies the iPhone 6s
-SPI/touch patch series by [modpunk](https://github.com/modpunk/Omarchy-iPhone6s), plus
-[`patches/kernel/0003`](patches/kernel). Even on the 6s, that work only gets coarse (quadrant) touch
-reports so far. Three things are still missing:
-
-* the touch firmware, from your own iOS (`/usr/share/firmware/multitouch/N69.mtprops`)
-* the analog power supply
-* calibration
+`scripts/10-kernel.sh` sets all the kernel options and checks them.
+To test: `adb shell getevent -lp` must list **"iPhone8,4 Touchscreen"**.
 
 [`tools/adt_dump.py`](tools/adt_dump.py) prints hardware details from an iOS `DeviceTree.n69ap.im4p`
-(found inside the IPSW). Help is welcome.
-
-> [!TIP]
-> **Coming next:** [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1) moves the kernel and m1n1 to [OrchardLinux](https://github.com/OrchardLinux/linux), which already describes the SE's touchscreen, Wi-Fi, Bluetooth and audio and passes the touch calibration from m1n1. It is **not yet tested on a real phone** - boot reports on that branch are very welcome.
-
+(found inside the IPSW), which is handy for future hardware work.
 
 ---
 
@@ -293,13 +318,15 @@ reports so far. Three things are still missing:
 
 This project only glues together the hard work of others:
 
-* **[HoolockLinux](https://github.com/HoolockLinux)**: Linux and m1n1 for A7–A11 Apple devices
+* **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1 and firmware tooling that make touch, battery and charging work
+* **[x-eon-max](https://github.com/x-eon-max)**: [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1), moving the project to OrchardLinux
+* **[HoolockLinux](https://github.com/HoolockLinux)**: Linux and m1n1 for A7–A11 Apple devices (the first working version of this port)
 * **[Asahi Linux](https://asahilinux.org)**: m1n1, Apple drivers, the Z2 touch driver
 * **[checkra1n / PongoOS](https://github.com/checkra1n/pongoOS)**, and the **checkm8** exploit by axi0mX
 * **[turdus merula](https://sep.lol)**: A9/A10 tethered boot tooling
 * **[AOSP](https://source.android.com)**: Android, Cuttlefish, SwiftShader, minigbm, drm_hwcomposer
 * **[unix3dgforce/lpunpack](https://github.com/unix3dgforce/lpunpack)**: super image unpacker
-* **[modpunk/Omarchy-iPhone6s](https://github.com/modpunk/Omarchy-iPhone6s)**: iPhone 6s SPI and touch research
+* **[modpunk/Omarchy-iPhone6s](https://github.com/modpunk/Omarchy-iPhone6s)**: early iPhone 6s SPI and touch research
 * **[BusyBox](https://busybox.net)** and **[scrcpy](https://github.com/Genymobile/scrcpy)**
 
 ---

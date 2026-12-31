@@ -105,6 +105,7 @@ overlay $R/vendor/etc/init
 rm -f $R/vendor/etc/init/android.hardware.graphics.allocator@3.0-service.ranchu.rc
 rm -f $R/vendor/etc/init/hwc3.rc
 cp /se1-net.rc $R/vendor/etc/init/se1-net.rc
+rm -f $R/vendor/etc/init/rild_goldfish.rc  # emulator radio daemon busy-loops on real hardware
 chmod 0644 $R/vendor/etc/init/se1-net.rc
 for f in $(grep -lE "sensors-service.multihal|dlkm_loader" $R/vendor/etc/init/*.rc); do echo "ANDROID: disabling $f"; rm -f $f; done
 overlay $R/vendor/etc/vintf/manifest
@@ -115,13 +116,11 @@ cp /mapper.minigbm.xml $R/vendor/etc/vintf/manifest/mapper.minigbm.xml
 chmod 0644 $R/vendor/etc/vintf/manifest/mapper.minigbm.xml
 echo "ANDROID: minigbm gralloc installed, emulator gralloc disabled"
 if [ -d /lib/firmware ]; then
-  if [ -d $R/vendor/firmware ]; then
-    overlay $R/vendor/firmware
-  else
-    mkdir -p $R/vendor/firmware
-  fi
-  cp -a /lib/firmware/. $R/vendor/firmware/
-  echo "ANDROID: peripheral firmwares installed into /vendor/firmware"
+  # /vendor is read-only; /odm ($OD) is our writable overlay and ueventd searches /odm/firmware.
+  # Built-in drivers (touch, Bluetooth) already loaded theirs from /lib/firmware during early boot.
+  mkdir -p $OD/firmware
+  for d in /lib/firmware/*; do cp -r "$d" $OD/firmware/; done
+  echo "ANDROID: peripheral firmwares installed into $OD/firmware ($(find $OD/firmware -type f | wc -l) of $(find /lib/firmware -type f | wc -l) files)" > /dev/kmsg
 fi
 nbd-client -N userdata $H 10809 /dev/nbd6 &
 i=0
@@ -161,5 +160,18 @@ for f in system/build.prop system_ext/etc/build.prop product/etc/build.prop vend
 done
 OV=$RR/product/overlay/SettingsGoogle__sdk_gphone16k_arm64__auto_generated_rro_product.apk
 if [ -f $OV ]; then : > $RR/data/se1/empty.apk; mount -o bind $RR/data/se1/empty.apk $OV && echo "se1: settings emulator overlay hidden" > /dev/kmsg; fi
+# se1: no mobile radio - drop radio HALs from the vendor VINTF manifest; stop goldfish-logcat respawning
+RR=${R:-/newroot}
+mkdir -p $RR/data/se1/props
+if [ -f $RR/vendor/etc/vintf/manifest.xml ]; then
+  awk '/<hal[ >]/ {buf=$0; inhal=1; next}
+       inhal {buf=buf "\n" $0; if ($0 ~ /<\/hal>/) {inhal=0; if (buf !~ /android\.hardware\.radio/) print buf}; next}
+       {print}' $RR/vendor/etc/vintf/manifest.xml > $RR/data/se1/props/vendor_manifest.xml
+  mount -o bind $RR/data/se1/props/vendor_manifest.xml $RR/vendor/etc/vintf/manifest.xml && echo "se1: radio HALs removed from vendor manifest" > /dev/kmsg
+fi
+if [ -f $RR/vendor/etc/init/hw/init.ranchu.rc ]; then
+  awk '{print} /^service goldfish-logcat /{print "    oneshot"}' $RR/vendor/etc/init/hw/init.ranchu.rc > $RR/data/se1/props/init.ranchu.rc
+  mount -o bind $RR/data/se1/props/init.ranchu.rc $RR/vendor/etc/init/hw/init.ranchu.rc && echo "se1: goldfish-logcat set oneshot" > /dev/kmsg
+fi
 echo "ANDROID: root filesystem ready"
 exit 0
