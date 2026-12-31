@@ -22,10 +22,11 @@ and the Android system itself is served from your PC. Reboot the phone and it is
   <img src="docs/images/touch-demo.gif" width="270" alt="Swiping up to the app drawer with the iPhone SE's own touchscreen"><br>
   <b>Touchscreen working</b>: swiping up to the app drawer on the phone itself.
   <a href="docs/video/touch-demo.mp4">Watch the full 2-minute video</a> (home screen, apps, Settings, quick settings).
+  Please note: The phone used in this demo has severe ghost touching. This is due to a hardware defect, not Android.
 </p>
 
 > ⚠️ **Read the [disclaimer](#legal-disclaimer) first.** This is a hobby research project, not a
-> product. It is slow, it has no touchscreen yet, and you use it entirely at your own risk.
+> product. It is slow, and you use it entirely at your own risk.
 
 ---
 
