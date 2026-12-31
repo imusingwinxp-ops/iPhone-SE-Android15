@@ -49,7 +49,7 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 | **Battery level & charging** | ✅ | **new:** real charge level in Android, fast charging works |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
-| Mirror / control from the PC (optional) | ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
+| Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
 | Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
 | Wi-Fi | ❌ | driver starts but wants a firmware file variant that isn't extracted yet; Android also needs its Wi-Fi HAL swapped |
 | Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
