@@ -1,14 +1,16 @@
 # Android 15 on the iPhone SE (1st generation)
 
-**Your warranty is now void.
-
-I am not responsible for bricked devices, dead SD cards, thermonuclear war, or you getting fired because the alarm app failed. Please do some research if you have any concerns about features included in this project before flashing it! YOU are choosing to make these modifications, and if you point the finger at me for messing up your device, I will laugh at you. Hard. A lot. **
+> [!WARNING]
+> **Your warranty is now void.**
+>
+> I am not responsible for bricked devices, dead SD cards, thermonuclear war, or you getting fired because the alarm app failed. Please do some research if you have any concerns about features included in this project before trying it! **YOU** are choosing to make these modifications, and if you point the finger at me for messing up your device, I will laugh at you. Hard. A lot.
 
 An experimental, **tethered, RAM-only** port of Android 15 to the original iPhone SE (2016, A9) using Checkm8.
 Nothing is installed on the phone: it boots Linux and Android straight into memory over USB,
 and the Android system itself is served from your PC. Reboot the phone and it is an iPhone again.
 
-Please Note: This project is no longer being maintained for the near future. Please use compile and use the latest build given until the next build arrives. Please Note the next build may take a few months.
+> [!NOTE]
+> This project is paused for the near future. Please compile and use the latest version here until the next update arrives, which may take a few months.
 
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
@@ -280,6 +282,10 @@ reports so far. Three things are still missing:
 
 [`tools/adt_dump.py`](tools/adt_dump.py) prints hardware details from an iOS `DeviceTree.n69ap.im4p`
 (found inside the IPSW). Help is welcome.
+
+> [!TIP]
+> **Coming next:** [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1) moves the kernel and m1n1 to [OrchardLinux](https://github.com/OrchardLinux/linux), which already describes the SE's touchscreen, Wi-Fi, Bluetooth and audio and passes the touch calibration from m1n1. It is **not yet tested on a real phone** - boot reports on that branch are very welcome.
+
 
 ---
 

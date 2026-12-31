@@ -45,9 +45,7 @@ def find(name, dirs):
 def patch(path):
     data = bytearray(open(path, "rb").read())
     n = 0
-    for lib in LIBS + ["mapper.minigbm.so"]:
-        if lib == "mapper.minigbm.so":
-            continue
+    for lib in LIBS:
         old, new = b"\0" + lib.encode() + b"\0", b"\0" + qname(lib).encode() + b"\0"
         i = data.find(old)
         while i >= 0:
