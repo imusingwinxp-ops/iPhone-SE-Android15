@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mirror and control the phone from the PC with scrcpy (touch does not work yet).
+# Optional: mirror (and control) the phone on the PC with scrcpy. The phone's own touchscreen works too.
 # Re-opens automatically after the phone reboots. Ctrl+C to stop.
 source "$(dirname "$0")/env.sh"
 set +e

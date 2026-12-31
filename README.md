@@ -49,7 +49,7 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 | **Battery level & charging** | ✅ | **new:** real charge level in Android, fast charging works |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
-| Control from the PC (mouse + keyboard) | ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy) |
+| Mirror / control from the PC (optional) | ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
 | Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
 | Wi-Fi | ❌ | driver starts but wants a firmware file variant that isn't extracted yet; Android also needs its Wi-Fi HAL swapped |
 | Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
@@ -139,7 +139,7 @@ Installs the compilers and tools, and configures four things:
 * The **`apple_mfi_fastcharge`** driver: blocked, because it takes over the phone's USB.
 * **Firewall rules**: only if your firewall is switched on.
 
-It also installs Rust (needed for the kernel's Binder driver) and scrcpy.
+It also installs Rust (needed for the kernel's Binder driver) and scrcpy (optional, for mirroring the phone on the PC).
 
 ```bash
 cd ~/iphone-se-android15 && ./scripts/00-host-setup.sh
@@ -222,7 +222,7 @@ turdus merula, you have everything you need; keep using your `block/…` file as
 
 ## Booting the phone
 
-You need **four terminal windows**. Do it in this order every time.
+You need **three terminal windows** (a fourth is optional). Do it in this order every time.
 
 **Put the phone in DFU mode:** connect it to the PC. Hold **Power + Home** for 8 seconds, then let go
 of **Power** but keep holding **Home** for another 8 seconds. The screen stays black.
@@ -251,12 +251,15 @@ What you'll see:
 3. Then the Google logo.
 4. About 5 minutes later, `BOOTED` appears in Terminal C, and the home screen appears on the phone.
 
-**Terminal D: see and control the phone from the PC:**
+Now use the phone with its **touchscreen** and buttons, like any phone.
+
+**Terminal D (optional): mirror the phone on the PC:**
 ```bash
 cd ~/iphone-se-android15 && ./scripts/screen.sh
 ```
-A window titled **"iPhone SE"** opens. Click to tap and type to enter text. It reopens by itself
-if the phone reboots.
+A window titled **"iPhone SE"** opens, mirroring the phone. You can click and type in it too, which
+helps for typing long text, taking screenshots or demoing on a big screen. It reopens by itself if
+the phone reboots. You don't need it to use the phone.
 
 **Back to iOS:** hold **Power + Home** until the screen turns off. The phone then starts normally
 (or into recovery mode if your iOS install is tethered, as usual).
