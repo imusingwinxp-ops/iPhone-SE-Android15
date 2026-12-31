@@ -6,9 +6,16 @@ SE1_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SE1_WORK="${SE1_WORK:-$HOME/se1-work}"
 SE1_KSRC="$SE1_WORK/linux"            # kernel source
 SE1_KBUILD="$SE1_WORK/kernel-build"   # kernel build output
-SE1_TOUCH="${SE1_TOUCH:-0}"           # 1 = also apply the (experimental, non-working) touch patches
-SE1_HOOLOCK_COMMIT="5655bf06d620ca87dbd1b1e98fb1f19bc7cf15f7"   # HoolockLinux/linux, branch hoolock
-SE1_BOOTARGS='console=tty0 rdinit=/init panic=0 loglevel=4 printk.devkmsg=on log_buf_len=8M se1.android=1 androidboot.selinux=permissive androidboot.hardware=ranchu androidboot.init_fatal_panic=true'
+SE1_FW="$SE1_WORK/firmware"           # extracted peripheral firmwares (from scripts/15-firmware.sh)
+SE1_BOARD="${SE1_BOARD:-n69}"         # n69 (TSMC s8003) or n69u (Samsung s8000)
+case "$SE1_BOARD" in
+  n69)  SE1_DTB="s8003-n69.dtb" ;;
+  n69u) SE1_DTB="s8000-n69u.dtb" ;;
+  *)    echo "ERROR: unsupported SE1_BOARD='$SE1_BOARD' (expected n69 or n69u)" >&2; exit 1 ;;
+esac
+SE1_KERNEL_REPO="https://github.com/OrchardLinux/linux"
+SE1_ORCHARD_COMMIT="2348f4003bd6a3d80d5457573fd1dd8c7cb46113"   # OrchardLinux/linux (v7.4, main)
+SE1_BOOTARGS='console=tty0 rdinit=/init panic=0 loglevel=4 printk.devkmsg=on log_buf_len=8M firmware_class.path=/vendor/firmware se1.android=1 androidboot.selinux=permissive androidboot.hardware=ranchu androidboot.init_fatal_panic=true'
 mkdir -p "$SE1_WORK"
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m    OK: %s\033[0m\n' "$*"; }
