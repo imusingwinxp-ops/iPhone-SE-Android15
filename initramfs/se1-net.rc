@@ -7,6 +7,12 @@ on post-fs-data
 on property:sys.use_memfd=false
     setprop sys.use_memfd true
 
+# GPU: the PowerVR Vulkan driver over SwiftShader, before any app starts.
+# Skipped by itself when /data/se1/vulkan.powervr.so is not there.
+on post-fs-data
+    setprop debug.angle.feature_overrides_disabled supportsShaderFramebufferFetch*:emulateAdvancedBlend*:enableMultisampled*
+    mount none /data/se1/vulkan.powervr.so /apex/com.google.cf.vulkan/lib64/hw/vulkan.pastel.so bind
+
 service se1netfix /system/bin/sh /data/se1/netfix.sh
     class core
     user root

@@ -45,6 +45,10 @@ if grep -q 'se1.android=1' /proc/cmdline; then
       killall telnetd
       sleep 1
       PATH=/debug_ramdisk/bin:/system/bin chroot /newroot /debug_ramdisk/busybox telnetd -l /debug_ramdisk/bin/sh && echo "USB: telnet moved into Android root"
+      # must run from RAM: netd wipes the routing rules while Android's files are still
+      # being read over this very link (full path: the new root's tools are not in PATH yet)
+      cp /bin/se1-keepnet.sh $D/se1-keepnet.sh
+      (exec /bin/busybox setsid /bin/busybox chroot /newroot /debug_ramdisk/busybox sh /debug_ramdisk/se1-keepnet.sh usb0 </dev/null) &
       (nc 172.16.42.2 5556 < /dev/kmsg) &
       echo "ANDROID: switching root to Android init"
       sleep 3

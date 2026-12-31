@@ -15,13 +15,8 @@ if [ ! -d "$SE1_KSRC/.git" ]; then
 fi
 
 cd "$SE1_KSRC"
-if [ ! -f .se1-patched ]; then
-  say "Applying iphone-se-android15 kernel patches"
-  for p in "$SE1_REPO"/patches/kernel/*.patch; do
-    git apply "$p" && ok "$(basename "$p")"
-  done
-  touch .se1-patched
-fi
+say "Applying iphone-se-android15 kernel patches"
+apply_patches "$SE1_KSRC" "$SE1_REPO"/patches/kernel/*.patch
 
 say "Configuring ($SE1_BOARD -> $SE1_DTB)"
 mkdir -p "$SE1_KBUILD"
@@ -73,14 +68,24 @@ mkdir -p "$SE1_KBUILD"
   --enable CONFIG_CFG80211 \
   --enable CONFIG_BRCMUTIL \
   --enable CONFIG_PCI_PWRCTRL \
+  --enable CONFIG_APPLE_RTKIT \
+  --enable CONFIG_DRM_POWERVR \
+  --enable CONFIG_DRM_POWERVR_APPLE \
+  --enable CONFIG_PM_DEVFREQ \
+  --enable CONFIG_DEVFREQ_GOV_SIMPLE_ONDEMAND \
+  --enable CONFIG_DEVFREQ_THERMAL \
+  --enable CONFIG_CPU_THERMAL \
+  --enable CONFIG_CPU_FREQ_THERMAL \
   --disable CONFIG_IP_NF_MATCH_ECN \
   --disable CONFIG_NETFILTER_XT_MATCH_ECN \
   --disable CONFIG_DRM_APPLE_ADBE
 # (ECN match: xt_ecn.c does not build in this OrchardLinux revision; Android does not need it)
 
+# DEVFREQ_THERMAL and CPU_THERMAL slow the chip down when it gets hot. Do not build without them:
+# the A9 reaches its critical temperature within minutes of GPU load otherwise.
 make O="$SE1_KBUILD" ARCH=arm64 LLVM=1 olddefconfig >/dev/null
 make O="$SE1_KBUILD" ARCH=arm64 LLVM=1 rustavailable || fail "Rust toolchain not usable - re-run scripts/00-host-setup.sh"
-for c in CONFIG_ARM64_16K_PAGES CONFIG_ANDROID_BINDER_IPC_RUST CONFIG_BLK_DEV_NBD CONFIG_PM_WAKELOCKS CONFIG_IP_MULTIPLE_TABLES CONFIG_TOUCHSCREEN_APPLE_Z2 CONFIG_REGULATOR_APPLE_PMIC_TOUCH CONFIG_COMMON_CLK_APPLE_T8010_TOUCH CONFIG_CHARGER_APPLE_SN2400 CONFIG_BRCMFMAC CONFIG_SND_SOC; do
+for c in CONFIG_ARM64_16K_PAGES CONFIG_ANDROID_BINDER_IPC_RUST CONFIG_BLK_DEV_NBD CONFIG_PM_WAKELOCKS CONFIG_IP_MULTIPLE_TABLES CONFIG_TOUCHSCREEN_APPLE_Z2 CONFIG_REGULATOR_APPLE_PMIC_TOUCH CONFIG_COMMON_CLK_APPLE_T8010_TOUCH CONFIG_CHARGER_APPLE_SN2400 CONFIG_BRCMFMAC CONFIG_SND_SOC CONFIG_DRM_POWERVR_APPLE CONFIG_DEVFREQ_THERMAL CONFIG_CPU_THERMAL CONFIG_ZRAM; do
   grep -q "^$c=y" "$SE1_KBUILD/.config" && ok "$c" || fail "$c is not enabled after olddefconfig"
 done
 

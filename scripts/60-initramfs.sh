@@ -24,6 +24,12 @@ cp "$SE1_WORK/busybox/busybox-arm64" "$ROOT/bin/busybox" && ln -s busybox "$ROOT
 install -m 0755 "$SE1_REPO/initramfs/init"       "$ROOT/init"
 install -m 0755 "$SE1_REPO/initramfs/android.sh" "$ROOT/bin/android.sh"
 install -m 0755 "$SE1_REPO/initramfs/netfix.sh"  "$ROOT/netfix.sh"
+install -m 0755 "$SE1_REPO/initramfs/se1-keepnet.sh" "$ROOT/bin/se1-keepnet.sh"
+if [ -f "$SE1_WORK/gpu/vulkan.powervr.so" ]; then
+  install -m 0644 "$SE1_WORK/gpu/vulkan.powervr.so" "$ROOT/vulkan.powervr.so"; ok "GPU driver included"
+else
+  echo "    no GPU driver (run scripts/55-gpu.sh): Android will be drawn by the CPU, which is slow"
+fi
 install -m 0644 "$SE1_REPO/initramfs/se1-net.rc" "$SE1_REPO/initramfs/mapper.minigbm.xml" "$ROOT/"
 install -m 0644 "$G/vulkan.apex" "$G/gralloc.apex" "$G/drmhwc.apex" "$ROOT/"
 cp -a "$G/gfx/." "$ROOT/gfx/"

@@ -61,4 +61,4 @@ python3 "$SE1_REPO/tools/qrename.py" "$W/gralloc_payload" "$W/vendor" --out "$OU
 
 rm -rf "$W/parts" "$W/gralloc_payload.img"
 ls -lh "$OUT" "$OUT/gfx/hw" "$OUT/gfx/odm"
-say "Graphics done. Next: scripts/60-initramfs.sh"
+say "Graphics done. Next: scripts/55-gpu.sh (GPU driver) and then scripts/60-initramfs.sh"

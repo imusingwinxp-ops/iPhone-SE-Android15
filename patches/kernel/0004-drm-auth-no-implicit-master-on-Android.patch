@@ -1,0 +1,24 @@
+From: iphone-se-android15 contributors
+Subject: [PATCH] drm: do not make the first opener DRM master on Android's display
+
+Many Android processes open the display node (the buffer allocator, apps). If the
+hardware composer restarts, one of them could become DRM master first and lock
+the composer out: a black screen until reboot. Opening no longer grants master
+on this device; the composer asks for it with SET_MASTER.
+---
+diff --git a/drivers/gpu/drm/drm_auth.c b/drivers/gpu/drm/drm_auth.c
+index e5013b870..c4e72d713 100644
+--- a/drivers/gpu/drm/drm_auth.c
++++ b/drivers/gpu/drm/drm_auth.c
+@@ -325,6 +325,11 @@ int drm_master_open(struct drm_file *file_priv)
+ 	guard(mutex)(&dev->master_mutex);
+ 	if (!dev->master) {
+ 		ret = drm_new_set_master(dev, file_priv);
++		/* se1: Android opens the display from many processes; only the
++		 * composer calls SET_MASTER, which was_master now permits.
++		 */
++		if (!ret && !strcmp(dev->driver->name, "vkms"))
++			drm_drop_master(dev, file_priv);
+ 	} else {
+ 		spin_lock(&file_priv->master_lookup_lock);
+ 		file_priv->master = drm_master_get(dev->master);

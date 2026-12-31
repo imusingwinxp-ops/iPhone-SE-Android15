@@ -1,0 +1,19 @@
+From: iphone-se-android15 contributors
+Subject: [PATCH] util: build u_thread.c on Android
+
+bionic has no pthread_setattr_default_np().
+---
+diff --git a/src/util/u_thread.c b/src/util/u_thread.c
+index 921e88e..bf5c0dd 100644
+--- a/src/util/u_thread.c
++++ b/src/util/u_thread.c
+@@ -93,7 +93,9 @@ int u_thread_create(thrd_t *thrd, int (*routine)(void *), void *param)
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 8 << 20);
++#ifndef __ANDROID__ /* not in bionic, whose threads have about 1 MiB */
+    pthread_setattr_default_np(&attr);
++#endif
+    pthread_attr_destroy(&attr);
+ #endif
+    ret = thrd_create(thrd, thread_routine, paramp);

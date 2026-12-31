@@ -12,6 +12,12 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 > [!NOTE]
 > This project is under active maintenance.
 
+> [!TIP]
+> **New: GPU acceleration.** Android 15 is now drawn by the iPhone SE's own **PowerVR GT7600 GPU**
+> instead of the CPU, and memory compression (zram) helps it get by with 2 GB of RAM.
+> Both chip versions of the iPhone SE now work: **TSMC** and **Samsung**.
+> Already set up? See [Updating to the GPU version](#updating-to-the-gpu-version).
+
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
   <img src="docs/images/volume-buttons.jpg" width="260" alt="Volume buttons working">
@@ -50,10 +56,13 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 |---|---|---|
 | Boot (checkm8 → PongoOS → m1n1 → Linux) | ✅ | tethered, from a PC, every boot |
 | Android 15 (16 KB pages) to home screen | ✅ | about 30 Seconds per boot |
-| Display | ✅ | software rendering (SwiftShader + ANGLE) on the boot framebuffer |
-| **Touchscreen** | ✅ | **new:** OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
+| Display | ✅ | 640×1136, on the boot framebuffer |
+| **GPU acceleration** | ✅ | **new:** PowerVR GT7600 through OrchardLinux's Mesa: OpenGL ES 3.1 (ANGLE) on Vulkan 1.2 |
+| **Memory compression (zram)** | ✅ | **new:** 1 GB of compressed swap in RAM |
+| **Overheating protection** | ✅ | **new:** the GPU and CPU slow down when hot |
+| Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | |
-| **Battery level & charging** | ✅ | **new:** real charge level in Android, fast charging works |
+| Battery level & charging | ✅ | real charge level in Android, fast charging works |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
@@ -61,12 +70,12 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 | Wi-Fi | ❌ | driver starts but wants a firmware file variant that isn't extracted yet; Android also needs its Wi-Fi HAL swapped |
 | Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
 | Cameras, cellular, sensors (motion, light) | ❌ | not started |
-| GPU acceleration | ❌ | everything is drawn by the CPU, so it is slow and gets warm |
 | Storage on the phone | — | not used; Android's partitions and `/data` live on your PC |
 
 > [!NOTE]
-> Expect the odd **"System UI isn't responding"** popup, especially in the first minutes after boot:
-> everything is drawn by the CPU, so apps sometimes miss Android's 5-second deadline. Tap **Wait**.
+> **Known issue:** the phone can freeze in the first minutes after a boot, when Android does a lot of
+> work in the background. We're still looking into it. Give it 2-3 minutes to settle, and tap **Wait**
+> if you see "System UI isn't responding".
 
 <p align="center">
   <img src="docs/images/kernel-boot-log.jpg" width="200" alt="Linux kernel booting">
@@ -92,8 +101,9 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 
 * **Kernel:** [OrchardLinux](https://github.com/OrchardLinux/linux) (Linux for A7–A11 devices, with
   iPhone SE device trees for touch, battery, charging, Wi-Fi, Bluetooth and audio) with 16 KB pages,
-  Rust Binder and Android options, plus one patch in [`patches/kernel`](patches/kernel): simpledrm
-  changes so Android's buffers can be shown on the screen the bootloader set up. (OrchardLinux already
+  Rust Binder and Android options, plus three patches in [`patches/kernel`](patches/kernel): showing
+  Android's buffers on the screen the bootloader set up, showing what the GPU drew instead of an old
+  copy in the CPU cache, and stopping other programs from taking over the display. (OrchardLinux already
   emulates the CRC32 instructions the A9 lacks and Android 15 uses.)
 * **Bootloader:** OrchardLinux's [m1n1](https://github.com/OrchardLinux/m1n1), which also passes the
   phone's own touch calibration to Linux.
@@ -102,7 +112,10 @@ and the Android system itself is served from your PC. Reboot the phone and it is
   downloaded) and packed into the initramfs.
 * **Android:** Google's official *Android 15 emulator* system image (the 16 KB-page arm64 variant),
   downloaded by you from Google and split into partitions.
-* **Graphics:** software Vulkan (SwiftShader), the minigbm buffer allocator and drm_hwcomposer,
+* **GPU:** OrchardLinux's [Mesa](https://github.com/OrchardLinux/mesa) has a Vulkan driver for the A9's
+  PowerVR GPU, written for desktop Linux. [`patches/mesa`](patches/mesa) teaches it to draw into
+  Android's buffers. Android's own ANGLE turns apps' OpenGL ES into Vulkan on top of it.
+* **Rest of the graphics:** software Vulkan (SwiftShader, now only a fallback), the minigbm buffer allocator and drm_hwcomposer,
   taken from an official AOSP *Cuttlefish* build and adapted to Android 15 by
   [`tools/patch_apex.py`](tools/patch_apex.py) and [`tools/qrename.py`](tools/qrename.py).
 * **No Apple or Google files are included in this repository.** Every one is downloaded by you,
@@ -110,9 +123,8 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 
 ## What you need
 
-* An **iPhone SE (1st generation)**, model **iPhone8,4**, tested on the TSMC chip variant
-  (`n69`). The Samsung variant (`n69u`) should work with `export SE1_BOARD=n69u` in every terminal,
-  but is untested.
+* An **iPhone SE (1st generation)**, model **iPhone8,4**, with either chip version. **Both have
+  been tested.** Check which one you have before you start: see [Which chip?](#which-chip-do-i-have)
 * A **USB-A to Lightning cable**. Some USB-C adapters and hubs break checkm8.
 * A PC with **Linux Mint 22.x** (64-bit, Intel/AMD). Other Ubuntu 24.04-based systems should work.
   * **50 GB free disk space**: about 20 GB stays in use, the rest is temporary.
@@ -120,6 +132,25 @@ and the Android system itself is served from your PC. Reboot the phone and it is
   * An internet connection for the downloads.
 * **turdus merula** (free, from [sep.lol](https://sep.lol)), the tool that puts the phone into PongoOS.
 * Time: the first build takes **2–4 hours**, mostly compiling the kernel. After that, booting takes about 10 minutes.
+
+### Which chip do I have?
+
+Apple made the iPhone SE with two versions of the A9 chip. Put the phone in
+[DFU mode](#booting-the-phone) and run:
+
+```bash
+sudo lsusb -v -d 05ac:1227 2>/dev/null | grep -o 'CPID:[0-9]*'
+```
+
+* **`CPID:8003`: TSMC.** Nothing to change.
+* **`CPID:8000`: Samsung.** Run this once. New terminals then use the right files by themselves:
+  ```bash
+  echo 'export SE1_BOARD=n69u' >> ~/.bashrc && export SE1_BOARD=n69u
+  ```
+
+To move an existing setup to the other kind of phone, set `SE1_BOARD` (`n69` or `n69u`) and run
+Step 3b and Step 8 again. Android and its data stay on your PC, so they move over with you.
+Never run two phones at once: they would write to the same `/data`.
 
 ---
 
@@ -210,6 +241,19 @@ Then run:
 cd ~/iphone-se-android15 && ./scripts/50-graphics.sh ~/Downloads/aosp_cf_arm64_only_phone-img-*.zip
 ```
 
+### Step 7b: Build the GPU driver
+
+Builds the PowerVR driver with Google's Android NDK (about 700 MB to download, a few GB on disk).
+
+```bash
+cd ~/iphone-se-android15 && ./scripts/55-gpu.sh
+```
+
+You can skip this step: Android is then drawn by the CPU, which is much slower.
+
+> This script is new. The driver it builds is tested on both phones, but the script itself hasn't been run
+> on a freshly installed PC yet. If it stops, please open an issue with its last lines.
+
 ### Step 8: Build the initramfs and the boot file
 
 ```bash
@@ -241,11 +285,11 @@ cd ~/iphone-se-android15 && ./scripts/kmsg.sh
 
 **Terminal B: turdus merula** (run inside the folder you extracted it to):
 ```bash
-cd ~/turdus_m3rula && sudo ./bin/turdusra1n -E
+cd ~/turdus_m3rula && sudo ./bin/turdusra1n -T -P block/<your-file>.bin -E
 ```
-`-E` stops after PongoOS is running, which is what we want. Users who boot iOS tethered usually add
-their pteblock, like this: `sudo ./bin/turdusra1n -T -P block/<your-file>.bin -E`.
-That is how this project was developed.
+Replace `<your-file>` with your pteblock file; turdus merula's own guide shows how to make one.
+`-E` stops as soon as PongoOS is running, which is all we need. It has to be combined with a mode such
+as `-T`: on its own, the tool only prints its help.
 
 **Terminal C: boot Linux + Android** (after Terminal B finishes):
 ```bash
@@ -256,7 +300,9 @@ What you'll see:
 1. Kernel text scrolls on the phone.
 2. Then a black screen while it connects.
 3. Then the Google logo.
-4. About 5 minutes later, `BOOTED` appears in Terminal C, and the home screen appears on the phone.
+4. After a minute or two (longer the first time), `BOOTED` appears in Terminal C, and the home screen appears on the phone.
+
+The `GLES:` line should say **PowerVR**. If it says SwiftShader, the CPU is still doing the drawing.
 
 Now use the phone with its **touchscreen** and buttons, like any phone.
 
@@ -270,6 +316,15 @@ the phone reboots. You don't need it to use the phone.
 
 **Back to iOS:** hold **Power + Home** until the screen turns off. The phone then starts normally
 (or into recovery mode if your iOS install is tethered, as usual).
+
+### Updating to the GPU version
+
+If you set this up before GPU support, you don't have to start again. Your Android data is kept.
+
+```bash
+cd ~/iphone-se-android15 && git pull
+./scripts/10-kernel.sh && ./scripts/30-busybox.sh && ./scripts/55-gpu.sh && ./scripts/60-initramfs.sh
+```
 
 ### Handy commands (while it's running)
 
@@ -294,13 +349,26 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | `InitFatalReboot: signal 7` on the phone | The USB link dropped, so Android lost its partitions. Usually suspend: check `adb shell cat /sys/power/wake_lock` shows `se1_nosleep`. |
 | Boot loops at the Google logo | Look at the crash log: `adb logcat -b crash`. A `SharedMemory_create … ENOENT` crash means `sys.use_memfd` isn't set (`adb shell getprop sys.use_memfd` must print `true`). |
 | Screen backlit but black | Check `adb shell dumpsys SurfaceFlinger \| grep activeMode` shows `640x1136`. If it says `1024x768`, restart the composer: `adb root`, then `adb shell 'kill $(pidof android.hardware.composer.hwc3-service.drm)'`. |
-| Phone gets hot / slow | Normal: everything is drawn by the CPU with no power management yet. Let it cool down. Don't let it **charge** while it's very cold (below about 5 °C). |
+| Phone gets hot / slow | About 45-55 °C is normal; the GPU slows down from 60 °C. If the boot log says `GPU is not a cooling device`, **stop**: that kernel has no overheating protection. Re-run Step 3 and Step 8. Don't let it **charge** while it's very cold (below about 5 °C). |
+| `GLES:` says SwiftShader | The GPU driver isn't loaded. Run `adb root`, then `adb shell ls -l /data/se1/`. If `vulkan.powervr.so.off` is there, the display kept crashing and the phone went back to the CPU by itself; rename it back to try again. If there is no driver at all, run Step 7b and Step 8. |
+| Black screen after `adb shell stop` and `start` | Fixed by kernel patch 0004. Re-run Step 3 and Step 8. |
+| Stuck on `Could not find ... IAllocator/default`, or many `X`s in `boot.sh` | The USB network died while Android was starting. `se1-keepnet.sh` and `boot.sh` are there to prevent this, so make sure you have the latest version, re-run Step 8 and boot again. |
+| `turdusra1n` prints its help and `OPTION_NOT_FOUND` | `-E` needs a mode next to it: `-T -P block/<your-file>.bin -E`. |
 | `scrcpy` errors about `NoSuchMethodException` | You're using an old packaged scrcpy. Use `scripts/screen.sh`, which uses the up-to-date one from Step 2. |
 | Settings shows "emulated device" / "sdk_gphone" | `android.sh` swaps the model and brand to iPhone SE / Apple at boot: the boot log should show `se1: identity patched`. |
 | Touch doesn't respond | See [Touchscreen](#touchscreen). `grep -a apple-z2 ~/se1-work/boot-kmsg.log` shows how far the driver got. `Direct firmware load ... failed` means Step 3b was skipped. |
 | Stuck at "Pixel is starting", phone hot, load > 20 | Something is busy-looping. Check `adb shell top -b -n1 -m 8`. The emulator's `libgoldfish-rild` (mobile radio) and `goldfish-logcat` are switched off by `android.sh`; tell us if another one shows up. |
 | m1n1 build: `undefined reference to __aarch64_ldclr8_acq` | Fixed in `scripts/20-bootchain.sh` (adds `-mno-outline-atomics`). Delete `~/se1-work/boot/m1n1-src` and re-run Step 4 if you built it before this fix. |
 | m1n1 on the phone says `Devicetree found but no kernel` | The kernel build didn't finish, so `Image.gz` was missing when Step 8 ran. Re-run Step 3, then Step 8. |
+
+### GPU
+
+* Android's OpenGL layer (ANGLE) wants a few things the driver can't do yet: framebuffer fetch,
+  advanced blending and implicit multisample resolve. `initramfs/se1-net.rc` switches those off.
+* The driver must be linked for **16 KB pages**, or Android crashes while loading it.
+  `scripts/55-gpu.sh` checks this.
+* Odd shapes or missing effects? Please open an issue and attach `adb logcat -d | grep MESA`: the
+  driver names every operation it refuses.
 
 ### Touchscreen
 
@@ -328,7 +396,8 @@ To test: `adb shell getevent -lp` must list **"iPhone8,4 Touchscreen"**.
 
 This project only glues together the hard work of others:
 
-* **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1 and firmware tooling that make touch, battery and charging work
+* **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1, firmware tooling and PowerVR Mesa driver that make touch, battery, charging and the GPU work
+* **[Mesa](https://mesa3d.org)**, Imagination Technologies and Google: the Vulkan driver, and the Android code that the GPU patch is based on
 * **[x-eon-max](https://github.com/x-eon-max)**: [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1), moving the project to OrchardLinux
 * **[HoolockLinux](https://github.com/HoolockLinux)**: Linux and m1n1 for A7–A11 Apple devices (the first working version of this port)
 * **[Asahi Linux](https://asahilinux.org)**: m1n1, Apple drivers, the Z2 touch driver
@@ -377,4 +446,5 @@ This project only glues together the hard work of others:
 * Original scripts, tools and documentation: **GPL-2.0-only** (see [`LICENSE`](LICENSE)).
 * Kernel patches in [`patches/kernel`](patches/kernel) are derivative works of the Linux kernel and
   are likewise licensed under **GPL-2.0-only**.
+* Mesa patches in [`patches/mesa`](patches/mesa) are under Mesa's own **MIT** licence.
 * Third-party projects that the scripts download keep their own licences.

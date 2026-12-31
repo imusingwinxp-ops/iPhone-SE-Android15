@@ -12,7 +12,7 @@ sed -i -e 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' \
 make CROSS_COMPILE=aarch64-linux-gnu- oldconfig </dev/null >/dev/null
 make CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" >/dev/null
 file busybox | grep -q 'ARM aarch64.*statically linked' || fail "busybox is not a static arm64 binary"
-for a in nbd-client telnetd nc switch_root chroot ifconfig ping setsid cttyhack killall; do
+for a in nbd-client telnetd nc switch_root chroot ifconfig ping setsid cttyhack killall ip usleep; do
   ./busybox --list | grep -qx "$a" || fail "busybox applet missing: $a"
 done
 cp busybox "$SE1_WORK/busybox/busybox-arm64"
