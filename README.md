@@ -25,10 +25,13 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 </p>
 
 <p align="center">
-  <img src="docs/images/touch-demo.gif" width="270" alt="Swiping up to the app drawer with the iPhone SE's own touchscreen"><br>
-  <b>Touchscreen working</b>: swiping up to the app drawer on the phone itself.
-  <a href="docs/video/touch-demo.mp4">Watch the full 2-minute video</a> (home screen, apps, Settings, quick settings).
-  Please note: The phone used in this demo has severe ghost touching. This is due to a hardware defect, not Android.
+  <img src="docs/images/gpu-demo.gif" width="270" alt="Opening the app drawer and quick settings on an iPhone SE, drawn by its own GPU"><br>
+  <b>Running on the iPhone SE's own GPU</b>: app drawer, quick settings and home screen.
+</p>
+
+<p align="center">
+  ▶ <a href="docs/video/gpu-demo.mp4"><b>GPU demo at 60 fps</b></a> (48 seconds: apps, Settings, quick settings, the Android 15 Easter egg)<br>
+  ▶ <a href="docs/video/boot-to-android.mp4"><b>From boot to Android</b></a> (3 minutes: kernel log, Google logo, home screen, Settings; one short part is cut out)
 </p>
 
 > ⚠️ **Read the [disclaimer](#legal-disclaimer) first.** This is a hobby research project, not a
@@ -76,6 +79,33 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 > **Known issue:** the phone can freeze in the first minutes after a boot, when Android does a lot of
 > work in the background. We're still looking into it. Give it 2-3 minutes to settle, and tap **Wait**
 > if you see "System UI isn't responding".
+
+### How fast is it?
+
+Time to draw one frame, measured on the phone with `dumpsys gfxinfo` during about 20 seconds of normal
+use. 60 fps needs 16.7 ms or less.
+
+| | Home screen | System UI (quick settings, status bar) |
+|---|---|---|
+| **Typical frame** (50th percentile) | **12 ms** | **14 ms** |
+| 90th percentile | 29 ms | 53 ms |
+| 99th percentile | 44 ms | 97 ms |
+| Janky frames | 8.7% of 508 | 7.2% of 348 |
+| GPU time per frame (50th / 99th percentile) | 3 ms / 12 ms | 3 ms / 10 ms |
+
+The GPU has plenty of headroom. The stutters that remain come mostly from elsewhere: two CPU cores,
+2 GB of RAM, and an Android system that is read from the PC over USB.
+
+How System UI got there (typical / 99th percentile frame):
+
+| Setup | Typical | 99th percentile | Janky |
+|---|---|---|---|
+| GPU, first run | 77 ms | 4950 ms | 88% |
+| GPU + zram | 57 ms | 350 ms | 48% |
+| **GPU + zram, loaded at boot** | **14 ms** | **97 ms** | **7%** |
+
+<sub>The first two rows were measured on a TSMC phone soon after restarting its display, the last one on a
+Samsung phone after a clean boot, so this shows progress rather than a strict comparison.</sub>
 
 <p align="center">
   <img src="docs/images/kernel-boot-log.jpg" width="200" alt="Linux kernel booting">
