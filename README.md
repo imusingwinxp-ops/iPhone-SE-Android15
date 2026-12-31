@@ -49,7 +49,7 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 | Part | Status | Notes |
 |---|---|---|
 | Boot (checkm8 → PongoOS → m1n1 → Linux) | ✅ | tethered, from a PC, every boot |
-| Android 15 (16 KB pages) to home screen | ✅ | about 5 minutes per boot |
+| Android 15 (16 KB pages) to home screen | ✅ | about 30 Seconds per boot |
 | Display | ✅ | software rendering (SwiftShader + ANGLE) on the boot framebuffer |
 | **Touchscreen** | ✅ | **new:** OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | |
