@@ -10,7 +10,7 @@ Nothing is installed on the phone: it boots Linux and Android straight into memo
 and the Android system itself is served from your PC. Reboot the phone and it is an iPhone again.
 
 > [!NOTE]
-> This project is paused for the near future. Please compile and use the latest version here until the next update arrives, which may take a few months.
+> This project is under active maintenance.
 
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
