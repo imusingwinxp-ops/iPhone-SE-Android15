@@ -13,10 +13,15 @@ This project is designed for Linux Mint XFCE edition PC's, with kernel version: 
 Please Note that using a different version of Linux Mint or a different kernel can cause issues when compiling and/or executing.
 
 The specs of the development PC are below:
+
 Intel Core N95
+
 16GB LPDDR5
+
 Intel UHD Graphics Xe 16EUs
+
 512GB SATA M.2 SSD
+
 
 > [!NOTE]
 > This project is under active maintenance.
