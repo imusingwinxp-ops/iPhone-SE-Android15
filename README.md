@@ -455,7 +455,7 @@ To test: `adb shell getevent -lp` must list **"iPhone8,4 Touchscreen"**.
 
 ## Credits
 
-This project only glues together the hard work of others:
+Without the hard work of others, this project would not have been possible:
 
 * **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1, firmware tooling and PowerVR Mesa driver that make touch, battery, charging and the GPU work
 * **[Mesa](https://mesa3d.org)**, Imagination Technologies and Google: the Vulkan driver, and the Android code that the GPU patch is based on
