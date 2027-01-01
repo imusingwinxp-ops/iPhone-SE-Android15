@@ -135,8 +135,8 @@ How System UI got there (typical / 99th percentile frame):
 | GPU + zram | 57 ms | 350 ms | 48% |
 | **GPU + zram, loaded at boot** | **14 ms** | **97 ms** | **7%** |
 
-<sub>The first two rows were measured on a TSMC phone soon after restarting its display, the last one on a
-Samsung phone after a clean boot, so this shows progress rather than a strict comparison.</sub>
+<sub>The first two rows were measured on a TSMC iPhone SE soon after restarting its display, the last one on a
+Samsung iPhone SE after a clean boot, so this shows progress rather than a strict comparison.</sub>
 
 <p align="center">
   <img src="docs/images/kernel-boot-log.jpg" width="200" alt="Linux kernel booting">
