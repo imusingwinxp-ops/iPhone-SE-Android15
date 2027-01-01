@@ -55,6 +55,10 @@ Intel UHD Graphics Xe 16EUs
 </p>
 
 <p align="center">
+  ▶ <a href="docs/video/wifi-youtube.mp4"><b>YouTube over Wi-Fi</b></a> (30 seconds, no sound: playing a video in Chrome, full screen and back. Video shown: "iPhone 6S... on iOS 6" by 91Tech)
+</p>
+
+<p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
   <img src="docs/images/volume-buttons.jpg" width="260" alt="Volume buttons working">
   <img src="docs/images/about-android-15.jpg" width="300" alt="Settings showing Android version 15">
