@@ -44,10 +44,12 @@ Intel UHD Graphics Xe 16EUs
 > This project is under active maintenance.
 
 > [!TIP]
-> **New: GPU acceleration.** Android 15 is now drawn by the iPhone SE's own **PowerVR GT7600 GPU**
-> instead of the CPU, and memory compression (zram) helps it get by with 2 GB of RAM.
-> Both chip versions of the iPhone SE now work: **TSMC** and **Samsung**.
-> Already set up? See [Updating to the GPU version](#updating-to-the-gpu-version).
+> **New: Wi-Fi works.** Android 15 scans, connects and goes online with the iPhone SE's own Wi-Fi chip,
+> on 2.4 and 5 GHz. A bug that made Android slow down, freeze and restart is fixed too.
+> Already set up? See [Updating to the latest version](#updating-to-the-latest-version).
+>
+> Also recent: **GPU acceleration** with the phone's own PowerVR GT7600, and support for both chip
+> versions of the iPhone SE (**TSMC** and **Samsung**).
 
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
@@ -91,9 +93,10 @@ Intel UHD Graphics Xe 16EUs
 | Boot (checkm8 → PongoOS → m1n1 → Linux) | ✅ | tethered, from a PC, every boot |
 | Android 15 (16 KB pages) to home screen | ✅ | about 30 Seconds per boot |
 | Display | ✅ | 640×1136, on the boot framebuffer |
-| **GPU acceleration** | ✅ | **new:** PowerVR GT7600 through OrchardLinux's Mesa: OpenGL ES 3.1 (ANGLE) on Vulkan 1.2 |
-| **Memory compression (zram)** | ✅ | **new:** 1 GB of compressed swap in RAM, 2 GB total |
-| **Overheating protection** | ✅ | **new:** the GPU and CPU slow down when hot |
+| **Wi-Fi** | ✅ | **new:** Broadcom BCM43452. Finds networks on 2.4 and 5 GHz; tested online on 5 GHz with the Samsung version |
+| **GPU acceleration** | ✅ | PowerVR GT7600 through OrchardLinux's Mesa: OpenGL ES 3.1 (ANGLE) on Vulkan 1.2 |
+| **Memory compression (zram)** | ✅ | 1 GB of compressed swap in RAM, 2 GB total |
+| **Overheating protection** | ✅ | the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | Working |
 | Battery level & charging | ✅ | real charge level in Android, fast charging works |
@@ -101,15 +104,16 @@ Intel UHD Graphics Xe 16EUs
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
 | Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
-| Wi-Fi | ❌ | driver starts but wants a firmware file variant that isn't extracted yet; Android also needs its Wi-Fi HAL swapped |
 | Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
 | Cameras, cellular, sensors (motion, light) | ❌ | not started |
 | Storage on the phone | — | not used; Android's partitions and `/data` live on your PC |
 
 > [!NOTE]
-> **Known issue:** the phone can freeze in the first minutes after a boot, when Android does a lot of
-> work in the background. We're still looking into it. Give it 2-3 minutes to settle, and tap **Wait**
-> if you see "System UI isn't responding".
+> **Fixed:** Android could slow to a crawl, freeze and go back to the Google logo. Its memory service got
+> stuck in a loop after closing its first app (kernel patch 0006 has the details).
+>
+> The phone is still busy and slower for the first 2-3 minutes after a boot, and 2 GB of RAM is tight for
+> Android 15. Give it time to settle, and tap **Wait** if you see "System UI isn't responding".
 
 ### How fast is it?
 
@@ -162,9 +166,10 @@ Samsung iPhone SE after a clean boot, so this shows progress rather than a stric
 
 * **Kernel:** [OrchardLinux](https://github.com/OrchardLinux/linux) (Linux for A7–A11 devices, with
   iPhone SE device trees for touch, battery, charging, Wi-Fi, Bluetooth and audio) with 16 KB pages,
-  Rust Binder and Android options, plus three patches in [`patches/kernel`](patches/kernel): showing
+  Rust Binder and Android options, plus five patches in [`patches/kernel`](patches/kernel): showing
   Android's buffers on the screen the bootloader set up, showing what the GPU drew instead of an old
-  copy in the CPU cache, and stopping other programs from taking over the display. (OrchardLinux already
+  copy in the CPU cache, stopping other programs from taking over the display, resetting the Wi-Fi chip
+  safely, and keeping Android's memory service from getting stuck. (OrchardLinux already
   emulates the CRC32 instructions the A9 lacks and Android 15 uses.)
 * **Bootloader:** OrchardLinux's [m1n1](https://github.com/OrchardLinux/m1n1), which also passes the
   phone's own touch calibration to Linux.
@@ -378,9 +383,9 @@ the phone reboots. You don't need it to use the phone.
 **Back to iOS:** hold **Power + Home** until the screen turns off. The phone then starts normally
 (or into recovery mode if your iOS install is tethered, as usual).
 
-### Updating to the GPU version
+### Updating to the latest version
 
-If you set this up before GPU support, you don't have to start again. Your Android data is kept.
+If you set this up before, you don't have to start again. Your Android data is kept.
 
 ```bash
 cd ~/iphone-se-android15 && git pull
@@ -430,6 +435,16 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
   `scripts/55-gpu.sh` checks this.
 * Odd shapes or missing effects? Please open an issue and attach `adb logcat -d | grep MESA`: the
   driver names every operation it refuses.
+
+### Wi-Fi
+
+* **Keep the USB cable connected.** Android's storage is on your PC, so unplugging it freezes the phone,
+  even when the phone is online over Wi-Fi.
+* The chip must get its firmware on the **first** try at boot. If it doesn't, it crashes about once a
+  second until the next restart. Check with `adb shell 'dmesg | grep -c "halted or crashed"'`: it should
+  print `0`. If it doesn't, run Step 3, Step 3b and Step 8 again.
+* adb gives **root access without asking**, so `netfix.sh` blocks it on Wi-Fi and leaves it open over USB
+  only. Still, only join networks you trust.
 
 ### Touchscreen
 

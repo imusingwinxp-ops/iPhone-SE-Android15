@@ -45,6 +45,9 @@ mkdir -p "$SE1_KBUILD"
   --enable CONFIG_APPLE_T8010_WLAN \
   --enable CONFIG_BRCMFMAC \
   --enable CONFIG_BRCMFMAC_PCIE \
+  --enable CONFIG_BRCMDBG \
+  --disable CONFIG_FW_LOADER_USER_HELPER_FALLBACK \
+  --disable CONFIG_FW_LOADER_USER_HELPER \
   --enable CONFIG_BT_HCIUART \
   --enable CONFIG_BT_HCIUART_SERDEV \
   --enable CONFIG_BT_HCIUART_H4 \
@@ -81,6 +84,9 @@ mkdir -p "$SE1_KBUILD"
   --disable CONFIG_DRM_APPLE_ADBE
 # (ECN match: xt_ecn.c does not build in this OrchardLinux revision; Android does not need it)
 
+# The firmware "user helper" must stay off: with it, the Wi-Fi driver misses its firmware at boot and the
+# chip then crashes in a loop until the next restart.
+
 # DEVFREQ_THERMAL and CPU_THERMAL slow the chip down when it gets hot. Do not build without them:
 # the A9 reaches its critical temperature within minutes of GPU load otherwise.
 make O="$SE1_KBUILD" ARCH=arm64 LLVM=1 olddefconfig >/dev/null
@@ -88,6 +94,8 @@ make O="$SE1_KBUILD" ARCH=arm64 LLVM=1 rustavailable || fail "Rust toolchain not
 for c in CONFIG_ARM64_16K_PAGES CONFIG_ANDROID_BINDER_IPC_RUST CONFIG_BLK_DEV_NBD CONFIG_PM_WAKELOCKS CONFIG_IP_MULTIPLE_TABLES CONFIG_TOUCHSCREEN_APPLE_Z2 CONFIG_REGULATOR_APPLE_PMIC_TOUCH CONFIG_COMMON_CLK_APPLE_T8010_TOUCH CONFIG_CHARGER_APPLE_SN2400 CONFIG_BRCMFMAC CONFIG_SND_SOC CONFIG_DRM_POWERVR_APPLE CONFIG_DEVFREQ_THERMAL CONFIG_CPU_THERMAL CONFIG_ZRAM; do
   grep -q "^$c=y" "$SE1_KBUILD/.config" && ok "$c" || fail "$c is not enabled after olddefconfig"
 done
+
+if grep -q "^CONFIG_FW_LOADER_USER_HELPER" "$SE1_KBUILD/.config"; then fail "CONFIG_FW_LOADER_USER_HELPER is still on (Wi-Fi would not work)"; fi
 
 say "Building (this is the long part; it uses all CPU cores)"
 make O="$SE1_KBUILD" ARCH=arm64 LLVM=1 -j"$(nproc)" Image.gz dtbs

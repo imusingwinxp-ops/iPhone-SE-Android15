@@ -142,6 +142,7 @@ chmod 0644 $R/data/local.prop
 mkdir -p $R/data/se1
 cp -a /gfx $R/data/se1/gfx
 cp /netfix.sh $R/data/se1/netfix.sh
+rm -rf $R/data/se1/firmware; [ -d /lib/firmware ] && cp -r /lib/firmware $R/data/se1/firmware
 chmod 0755 $R/data/se1/netfix.sh
 # GPU driver (scripts/55-gpu.sh). netfix.sh renames it to .off if the display keeps crashing.
 if [ -f /vulkan.powervr.so ] && [ ! -f $R/data/se1/vulkan.powervr.so.off ]; then

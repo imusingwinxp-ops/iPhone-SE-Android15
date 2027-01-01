@@ -1,0 +1,26 @@
+From: iphone-se-android15 contributors
+Subject: [PATCH] pidfd: no EPOLLHUP for a reaped process
+
+The lmkd in this Android 15 image takes EPOLLHUP on a pidfd for its control
+connection closing (AOSP fixed it in "lmkd: fix handling of EPOLLHUP for
+pidfd"). After its first kill it loops on epoll_wait errors, system_server blocks
+on it and the watchdog restarts Android.
+---
+diff --git a/fs/pidfs.c b/fs/pidfs.c
+index 7b98739bd..a56c0f8a9 100644
+--- a/fs/pidfs.c
++++ b/fs/pidfs.c
+@@ -318,8 +318,12 @@ static __poll_t pidfd_poll(struct file *file, struct poll_table_struct *pts)
+ 	 */
+ 	guard(rcu)();
+ 	task = pid_task(pid, PIDTYPE_PID);
++	/*
++	 * se1: no EPOLLHUP here. Android 15's lmkd takes it for its control
++	 * connection closing, then loops forever after its first kill.
++	 */
+ 	if (!task)
+-		poll_flags = EPOLLIN | EPOLLRDNORM | EPOLLHUP;
++		poll_flags = EPOLLIN | EPOLLRDNORM;
+ 	else if (task->exit_state && !delay_group_leader(task))
+ 		poll_flags = EPOLLIN | EPOLLRDNORM;
+ 
