@@ -75,7 +75,7 @@ Intel UHD Graphics Xe 16EUs
 | Android 15 (16 KB pages) to home screen | ✅ | about 30 Seconds per boot |
 | Display | ✅ | 640×1136, on the boot framebuffer |
 | **GPU acceleration** | ✅ | **new:** PowerVR GT7600 through OrchardLinux's Mesa: OpenGL ES 3.1 (ANGLE) on Vulkan 1.2 |
-| **Memory compression (zram)** | ✅ | **new:** 1 GB of compressed swap in RAM |
+| **Memory compression (zram)** | ✅ | **new:** 1 GB of compressed swap in RAM, 2 GB total |
 | **Overheating protection** | ✅ | **new:** the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | |
