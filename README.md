@@ -310,7 +310,7 @@ Builds the PowerVR driver with Google's Android NDK (about 700 MB to download, a
 cd ~/iphone-se-android15 && ./scripts/55-gpu.sh
 ```
 
-You can skip this step: Android is then drawn by the CPU, which is much slower.
+You can skip this step, but if you do, Android is then drawn by the CPU, which is much slower.
 
 > This script is new. The driver it builds is tested on both phones, but the script itself hasn't been run
 > on a freshly installed PC yet. If it stops, please open an issue with its last lines.
