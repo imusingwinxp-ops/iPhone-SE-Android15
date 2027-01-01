@@ -9,6 +9,23 @@ An experimental, **tethered, RAM-only** port of Android 15 to the original iPhon
 Nothing is installed on the phone: it boots Linux and Android straight into memory over USB,
 and the Android system itself is served from your PC. Reboot the phone and it is an iPhone again.
 
+> [!IMPORTANT]
+> **This is not an emulator. Android really runs on the iPhone's own hardware.**
+>
+> You'll see the word "emulator" in this guide, and "About emulated device" in the phone's Settings.
+> That's only because of **where the Android files come from**: Google doesn't make Android for iPhones,
+> so this project starts from the Android 15 system image that Google publishes for its Android Emulator.
+> It's ordinary 64-bit ARM Android, built for the same kind of processor the iPhone has. Some of the
+> emulator's labels and leftover parts are still in there.
+>
+> * **On the iPhone:** the Linux kernel, Android and every app, running directly on its A9 chip, with its
+>   own GPU, screen, touchscreen, buttons and battery. There is no virtual machine.
+> * **On the PC:** only the files. It starts the phone and then acts as its hard drive over USB. It
+>   doesn't run Android or draw the picture.
+>
+> Check it yourself while it's running: `adb shell cat /proc/device-tree/model` names the iPhone, and
+> `adb shell dumpsys SurfaceFlinger | grep GLES` names its PowerVR GPU.
+
 This project is designed for Linux Mint XFCE edition PC's, with kernel version: 7.0.0-44.
 Please Note that using a different version of Linux Mint or a different kernel can cause issues when compiling and/or executing.
 
@@ -399,7 +416,7 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | Stuck on `Could not find ... IAllocator/default`, or many `X`s in `boot.sh` | The USB network died while Android was starting. `se1-keepnet.sh` and `boot.sh` are there to prevent this, so make sure you have the latest version, re-run Step 8 and boot again. |
 | `turdusra1n` prints its help and `OPTION_NOT_FOUND` | `-E` needs a mode next to it: `-T -P block/<your-file>.bin -E`. |
 | `scrcpy` errors about `NoSuchMethodException` | You're using an old packaged scrcpy. Use `scripts/screen.sh`, which uses the up-to-date one from Step 2. |
-| Settings shows "emulated device" / "sdk_gphone" | `android.sh` swaps the model and brand to iPhone SE / Apple at boot: the boot log should show `se1: identity patched`. |
+| Settings says "About emulated device" | Expected, and only a leftover label from Google's image (see the note at the top). The model below it should say **iPhone SE**: if it says `sdk_gphone`, the boot log should show `se1: identity patched`, so run Step 8 again. |
 | Touch doesn't respond | See [Touchscreen](#touchscreen). `grep -a apple-z2 ~/se1-work/boot-kmsg.log` shows how far the driver got. `Direct firmware load ... failed` means Step 3b was skipped. |
 | Stuck at "Pixel is starting", phone hot, load > 20 | Something is busy-looping. Check `adb shell top -b -n1 -m 8`. The emulator's `libgoldfish-rild` (mobile radio) and `goldfish-logcat` are switched off by `android.sh`; tell us if another one shows up. |
 | m1n1 build: `undefined reference to __aarch64_ldclr8_acq` | Fixed in `scripts/20-bootchain.sh` (adds `-mno-outline-atomics`). Delete `~/se1-work/boot/m1n1-src` and re-run Step 4 if you built it before this fix. |
