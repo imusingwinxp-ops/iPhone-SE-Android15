@@ -44,7 +44,10 @@ Intel UHD Graphics Xe 16EUs
 > This project is under active maintenance.
 
 > [!TIP]
-> **New: apps open almost twice as fast**, from 7.5 to 3.9 seconds on average
+> **New: sound works.** YouTube, music and everything else play through the iPhone's own speaker
+> ([Step 11](#step-11-optional-turn-on-sound)).
+>
+> **Apps open almost twice as fast**, from 7.5 to 3.9 seconds on average
 > ([how it was measured](#how-fast-do-apps-open)). You can also add the **Google Play Store**
 > ([Step 10](#step-10-optional-add-the-google-play-store)), and **Settings > Battery** no longer crashes.
 > Already set up? See [Updating to the latest version](#updating-to-the-latest-version).
@@ -120,7 +123,8 @@ Intel UHD Graphics Xe 16EUs
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
 | Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
-| Sound | ❌ | drivers are built in, but no sound card appears yet; Android also needs its audio HAL swapped |
+| **Sound: speaker** | ✅ | **new:** stereo is blended into the one speaker, at 48 kHz. Tested on the Samsung version. Not very loud: the driver limits the volume, because Linux has no speaker protection like Apple's |
+| Sound: headphone jack, earpiece, microphones | ❌ | the kernel has drivers; not connected to Android yet |
 | Cameras, cellular, sensors (motion, light) | ❌ | not started |
 | Storage on the phone | — | not used; Android's partitions and `/data` live on your PC |
 
@@ -389,6 +393,23 @@ isn't secure (see the [disclaimer](#legal-disclaimer)).
 > This is a tidied-up version of the script that installed the Play Store on the test phone. This exact
 > version hasn't been run on a phone yet. If it stops, please open an issue with its last lines.
 
+### Step 11 (optional): Turn on sound
+
+Also done **while Android is running**. It builds the missing sound drivers into one module for the kernel
+you're already using, which takes about a minute, and starts it straight away. After that, sound comes on
+by itself at every boot. You need the latest version of this project on the phone first: see
+[Updating to the latest version](#updating-to-the-latest-version).
+
+```bash
+cd ~/iphone-se-android15 && ./scripts/75-sound.sh
+```
+
+If a video app was already open, close it completely and open it again. To check on it while something is
+playing: `./scripts/75-sound.sh --check`. To remove it: `./scripts/75-sound.sh --off`.
+
+> The module is the one tested on a Samsung iPhone SE, where it came on by itself in two boots out of two.
+> The install script is a tidied-up version that hasn't been run on a phone yet.
+
 ---
 
 ## Booting the phone
@@ -474,7 +495,9 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | Problem | Fix |
 |---|---|
 | `turdusra1n` can't find the phone / times out | Use a USB-A port directly on the PC (no hub) and re-enter DFU mode. palera1n's `-p` mode did not work on the development PC; turdus merula did. |
-| The phone restarts right where the big bootloader text ends | Known problem, cause not found yet: some rebuilt kernels with extra options switched on restart before Linux starts. Go back to a boot file that worked, and keep a copy of it before you change kernel options. |
+| The phone restarts at the end of the bootloader text, before the Google logo | **Just try again:** go back into DFU mode and boot the same file. This happens at random, and the cause isn't known yet. The same boot file can crash once and start normally the next time, so one crash doesn't mean your build is bad. |
+| `SEND_PONGO_FAILED` in Terminal B | checkm8 missed. Go back into DFU mode and run the command again. |
+| No sound | Close the video app completely and open it again. Then run `./scripts/75-sound.sh --check`. If it says `skipped`, the phone restarted while the driver was loading: run `adb shell rm /data/se1/sound/trying` after `adb root`, and restart. |
 | Play Store says "Device is not certified" | Expected on custom Android. Run `./scripts/70-playstore.sh --id` and register the number at [google.com/android/uncertified](https://www.google.com/android/uncertified). Keep the number private. |
 | An app "isn't compatible with your device" | The Play Store decides this. The phone isn't certified and has no camera or sensors in Android yet, and some apps require those. For YouTube, use `m.youtube.com` in Chrome. |
 | `boot.sh` waits forever for `enx020000000002` | The kernel didn't start: watch the phone screen. Re-enter DFU and try again. |

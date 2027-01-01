@@ -1,0 +1,8 @@
+obj-m := se1-sound.o
+se1-sound-y := se1_main.o se1_pcm.o dmaengine.o virt-dma.o of-dma.o apple-sio-dma.o \
+	pcm_dmaengine.o soc-generic-dmaengine-pcm.o s8000-mca.o simple-card-utils.o simple-card.o
+ccflags-y := -DCONFIG_DMADEVICES=1 -DCONFIG_DMA_ENGINE=1 -DCONFIG_DMA_OF=1 -D__DISABLE_EXPORTS -Wno-missing-prototypes -Wno-macro-redefined
+CFLAGS_dmaengine.o := -include $(src)/se1_shim.h
+CFLAGS_apple-sio-dma.o := -include $(src)/se1_shim.h
+CFLAGS_s8000-mca.o := -Ddevm_snd_dmaengine_pcm_register=se1_devm_pcm_register -include $(src)/se1_shim.h
+CFLAGS_simple-card.o := -include $(src)/se1_shim.h

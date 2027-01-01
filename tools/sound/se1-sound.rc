@@ -1,0 +1,6 @@
+service se1sound /system/bin/sh /data/se1/sound/start.sh
+    class core
+    user root
+    group root
+    oneshot
+    seclabel u:r:su:s0
