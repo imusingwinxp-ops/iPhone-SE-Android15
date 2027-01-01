@@ -497,7 +497,7 @@ Without the hard work of others, this project would not have been possible:
   battery damage, voided warranties, or any other consequence of using it. Software-only boot
   methods like this normally leave the phone's storage untouched, but there is no guarantee.
   **Back up your device first.**
-* **Not for daily use.** This is not secure (SELinux is permissive, adb is open on the USB network,
+* **Be careful using.** This is not secure (SELinux is permissive, adb is open on the USB network,
   there are no security updates), and it is not suitable for personal data, banking, or emergency calls.
 * **Not legal advice.** If you're unsure whether something is allowed where you live, ask a qualified
   professional.
