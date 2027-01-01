@@ -52,7 +52,8 @@ if [ -z "$up" ]; then
   fail "Android did not finish booting"
 fi
 ok "BOOTED $(date +%T)"
-adb shell 'settings put global stay_on_while_plugged_in 7; settings put system screen_off_timeout 2147483647; settings put global bluetooth_on 0' 2>/dev/null
+# Google's emulator image never turns the screen off: make that one minute, and keep your own choice after that
+adb shell '[ "$(settings get system screen_off_timeout)" != 2147483647 ] || { settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 60000; }; settings put global bluetooth_on 0' 2>/dev/null
 sleep 10
 timeout 15 adb root >/dev/null 2>&1; sleep 4; timeout 10 adb connect $ANDROID_SERIAL >/dev/null 2>&1
 timeout 20 adb shell 'dumpsys SurfaceFlinger' | grep -m1 'GLES:' | cut -c1-140

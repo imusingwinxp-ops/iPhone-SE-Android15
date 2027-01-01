@@ -1,0 +1,2 @@
+obj-m := se1-off.o
+se1-off-y := se1_off.o

@@ -1,0 +1,28 @@
+# A steady battery percentage. init starts it again if it ever stops
+service se1battery /system/bin/sh /data/se1/power/start.sh battery
+    class core
+    user root
+    group root
+    seclabel u:r:su:s0
+
+# The driver that switches the phone off
+service se1off /system/bin/sh /data/se1/power/start.sh off
+    class core
+    user root
+    group root
+    oneshot
+    seclabel u:r:su:s0
+
+# "shutdown,..." or "reboot,...": the driver only reacts to the first
+on shutdown
+    write /sys/module/se1_off/parameters/arm ${sys.powerctl}
+
+# The backlight goes off and on with Android's screen (1: off, 2: on, 3 and 4: dimmed "doze")
+on property:debug.tracing.screen_state=1
+    write @BACKLIGHT@/bl_power 4
+on property:debug.tracing.screen_state=2
+    write @BACKLIGHT@/bl_power 0
+on property:debug.tracing.screen_state=3
+    write @BACKLIGHT@/bl_power 0
+on property:debug.tracing.screen_state=4
+    write @BACKLIGHT@/bl_power 0

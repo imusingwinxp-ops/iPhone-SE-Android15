@@ -119,7 +119,10 @@ Intel UHD Graphics Xe 16EUs
 | **Overheating protection** | ✅ | the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | Working |
-| Battery level & charging | ✅ | real charge level in Android, and Settings > Battery works. Charges from the PC at up to 500 mA, which is less than Android uses when busy, so start with a well-charged battery |
+| Battery level & charging | ✅ | **new:** a steady percentage (Step 13). Charges from the PC at up to 500 mA: enough at rest with the screen on, but not for videos or games, so start with a well-charged battery |
+| **Screen timeout & backlight** | ✅ | **new:** the screen turns off by itself after a minute, and the backlight goes off with it (Step 13) |
+| **Shutting down** | ✅ | **new:** the phone really switches off (Step 13). With the cable in, it goes dark and switches off when you unplug it |
+| Sleep (deep standby) | ❌ | switched off on purpose: Android's files come over USB, and sleeping would cut that link |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
@@ -426,9 +429,38 @@ cd ~/iphone-se-android15 && ./scripts/80-vibration.sh
 Then **shut Android down and boot it again**: Android only looks for a vibrator when it starts. To test it:
 `./scripts/80-vibration.sh --check`. To remove it: `./scripts/80-vibration.sh --off`.
 
+### Step 13 (optional): Steady battery, screen off, and real shutdown
+
+Same idea, **while Android is running**. It installs three small things that make the phone nicer to use
+every day:
+
+* **Battery percentage.** The battery chip keeps changing its mind about how much the battery can hold,
+  depending on how busy the phone is, so the percentage jumped around: 79% to 68% in about a minute. A small
+  program works it out from the charge used since the battery was last full, which doesn't jump.
+* **Backlight.** Without this, the screen goes black but stays lit.
+* **Shutting down.** Nothing in the kernel could tell the phone's power chip to switch off, so the phone hung
+  with text on the screen.
+
+```bash
+cd ~/iphone-se-android15 && git pull && ./scripts/85-power.sh
+```
+
+Then **shut Android down and boot it again**. That shutdown still hangs like before: wait about 10 seconds after
+the last line of text, then hold **Power + Home** until the screen goes black.
+
+* **Check it** after the restart: `./scripts/85-power.sh --check`
+* **Remove it:** `./scripts/85-power.sh --off`
+
+From then on, shut down from Android's power menu. **Unplugged**, the phone switches off. **Plugged in**, the
+screen goes dark and the phone waits, and it switches off when you pull the cable. Plugging it in again turns it
+on, as with any iPhone.
+
 > Sound, the headphone jack and vibration were tested on a **Samsung** iPhone SE, where they start by
 > themselves after a restart. The TSMC version uses the same parts but hasn't been tested. These two install
 > scripts build exactly what was tested, but the scripts themselves haven't been run on a phone yet.
+>
+> The same goes for Step 13: its parts were tested on a **Samsung** iPhone SE, including a restart and two
+> shutdowns, but not on the TSMC version, and this install script itself hasn't been run on a phone yet.
 
 ---
 
@@ -517,6 +549,9 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | `turdusra1n` can't find the phone / times out | Use a USB-A port directly on the PC (no hub) and re-enter DFU mode. palera1n's `-p` mode did not work on the development PC; turdus merula did. |
 | The phone restarts at the end of the bootloader text, before the Google logo | **Just try again:** go back into DFU mode and boot the same file. This happens at random, and the cause isn't known yet. The same boot file can crash once and start normally the next time, so one crash doesn't mean your build is bad. |
 | `SEND_PONGO_FAILED` in Terminal B | checkm8 missed. Go back into DFU mode and run the command again. |
+| `Segmentation fault` in Terminal B | turdusra1n itself crashed on the PC. Every try needs a **fresh** DFU mode: unplug the phone, hold **Power + Home** for about 15 seconds, plug it in again, enter DFU mode and run the command once. |
+| The battery shows 0% | Keep the phone **plugged in** (at 0% on battery, Android switches off) and restart it. If it stays at 0%, run `./scripts/85-power.sh --off`, restart, and please open an issue. |
+| Shutting down still hangs | It can take up to 30 seconds, and the phone stays dark until you unplug it. Run `./scripts/85-power.sh --check`: if it says `not loaded`, install Step 13 again and restart. |
 | No sound | Close the video app completely and open it again. Then run `./scripts/75-sound.sh --check`. If it says `skipped`, the phone restarted while the driver was loading: after `adb root`, run `adb shell rm /data/se1/sound/trying*` and restart. |
 | No vibration | Restart the phone once after Step 12. Then run `./scripts/80-vibration.sh --check`: it should give one long buzz and say `helper inside the vibrator service` with a number above 0. |
 | Play Store says "Device is not certified" | Expected on custom Android. Run `./scripts/70-playstore.sh --id` and register the number at [google.com/android/uncertified](https://www.google.com/android/uncertified). Keep the number private. |
@@ -587,7 +622,8 @@ Without the hard work of others, this project would not have been possible:
 * **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1, firmware tooling and PowerVR Mesa driver that make touch, battery, charging and the GPU work
 * **[Mesa](https://mesa3d.org)**, Imagination Technologies and Google: the Vulkan driver, and the Android code that the GPU patch is based on
 * **The OrchardLinux contributors** behind the A9 sound port driver (Berkay Kösebay), the headphone chip driver
-  (ricktav) and the vibration motor's settings (sevi361), which sound and vibration here are built on
+  (ricktav) and the vibration motor's settings (sevi361), which sound and vibration here are built on, and the
+  power-off driver for other Apple power chips, which ours follows
 * **[x-eon-max](https://github.com/x-eon-max)**: [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1), moving the project to OrchardLinux
 * **[HoolockLinux](https://github.com/HoolockLinux)**: Linux and m1n1 for A7–A11 Apple devices (the first working version of this port)
 * **[Asahi Linux](https://asahilinux.org)**: m1n1, Apple drivers, the Z2 touch driver
