@@ -78,7 +78,7 @@ Intel UHD Graphics Xe 16EUs
 | **Memory compression (zram)** | ✅ | **new:** 1 GB of compressed swap in RAM, 2 GB total |
 | **Overheating protection** | ✅ | **new:** the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
-| Buttons (power, home, volume, mute switch) | ✅ | |
+| Buttons (power, home, volume, mute switch) | ✅ | Working |
 | Battery level & charging | ✅ | real charge level in Android, fast charging works |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
