@@ -9,7 +9,7 @@ An experimental, **tethered, RAM-only** port of Android 15 to the original iPhon
 Nothing is installed on the phone: it boots Linux and Android straight into memory over USB,
 and the Android system itself is served from your PC. Reboot the phone and it is an iPhone again.
 
-This project is designed for Linux Mint XFCE edition PC's, with kernel version: 7.0.0-44
+This project is designed for Linux Mint XFCE edition PC's, with kernel version: 7.0.0-44.
 Please Note that using a different version of Linux Mint or a different kernel can cause issues when compiling and/or executing.
 
 The specs of the development PC are below:
