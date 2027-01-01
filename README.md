@@ -26,8 +26,8 @@ and the Android system itself is served from your PC. Reboot the phone and it is
 > Check it yourself while it's running: `adb shell cat /proc/device-tree/model` names the iPhone, and
 > `adb shell dumpsys SurfaceFlinger | grep GLES` names its PowerVR GPU.
 
-This project is designed for Linux Mint XFCE edition PC's, with kernel version: 7.0.0-44.
-Please Note that using a different version of Linux Mint or a different kernel can cause issues when compiling and/or executing.
+This project is tested on Linux Mint XFCE edition PC's, with kernel version: 7.0.0-44.
+Please Note that using a different version of Linux Mint or a different kernel can cause issues when compiling and/or executing, although this is unlikely.
 
 The specs of the development PC are below:
 
