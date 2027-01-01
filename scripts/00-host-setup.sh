@@ -15,7 +15,7 @@ sudo apt-get install -y \
   git curl wget unzip xz-utils bzip2 zstd cpio gzip python3 python3-pip \
   build-essential bc bison flex libssl-dev libelf-dev libncurses-dev dwarves pkg-config \
   clang lld llvm libclang-dev rustup \
-  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu device-tree-compiler \
+  gcc-aarch64-linux-gnu libc6-dev-arm64-cross binutils-aarch64-linux-gnu device-tree-compiler \
   nbd-server erofs-utils e2fsprogs android-sdk-libsparse-utils \
   libusb-1.0-0-dev adb openjdk-17-jre-headless netcat-openbsd iproute2 ufw
 

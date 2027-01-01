@@ -1,0 +1,13 @@
+service se1vib /system/bin/sh /data/se1/vib/start.sh
+    class core
+    user root
+    group root
+    oneshot
+    seclabel u:r:su:s0
+
+# Same name as Google's service, and read before it: init keeps the first one it finds
+service vendor.vibrator-default /system/bin/sh /data/se1/vib/hal.sh
+    class hal
+    user root
+    group root input
+    seclabel u:r:su:s0

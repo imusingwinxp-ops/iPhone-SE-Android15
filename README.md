@@ -44,8 +44,9 @@ Intel UHD Graphics Xe 16EUs
 > This project is under active maintenance.
 
 > [!TIP]
-> **New: sound works.** YouTube, music and everything else play through the iPhone's own speaker
-> ([Step 11](#step-11-optional-turn-on-sound)).
+> **New: sound, the headphone jack and vibration work.** Everything plays through the iPhone's own speaker,
+> moves to headphones when you plug them in ([Step 11](#step-11-optional-turn-on-sound)), and the phone
+> vibrates when you type ([Step 12](#step-12-optional-turn-on-vibration)).
 >
 > **Apps open almost twice as fast**, from 7.5 to 3.9 seconds on average
 > ([how it was measured](#how-fast-do-apps-open)). You can also add the **Google Play Store**
@@ -123,8 +124,10 @@ Intel UHD Graphics Xe 16EUs
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
 | Bluetooth | 🟡 | the kernel brings the chip up (`hci0`); Android still uses the emulator's virtual Bluetooth |
-| **Sound: speaker** | ✅ | **new:** stereo is blended into the one speaker, at 48 kHz. Tested on the Samsung version. Not very loud: the driver limits the volume, because Linux has no speaker protection like Apple's |
-| Sound: headphone jack, earpiece, microphones | ❌ | the kernel has drivers; not connected to Android yet |
+| **Sound: speaker** | ✅ | **new:** stereo is blended into the one speaker, at 48 kHz. Linux has no speaker protection like Apple's, so the driver limits the volume |
+| **Sound: headphone jack** | ✅ | **new:** stereo. Sound moves over by itself when you plug in or unplug, with a pause of a second or two |
+| **Vibration** | ✅ | **new:** typing, long presses and notifications. A little weak: the SE has a small spinning motor, not a Taptic Engine |
+| Sound: earpiece, microphones, headset button | ❌ | the kernel has drivers; not connected to Android yet |
 | Cameras, cellular, sensors (motion, light) | ❌ | not started |
 | Storage on the phone | — | not used; Android's partitions and `/data` live on your PC |
 
@@ -395,20 +398,37 @@ isn't secure (see the [disclaimer](#legal-disclaimer)).
 
 ### Step 11 (optional): Turn on sound
 
-Also done **while Android is running**. It builds the missing sound drivers into one module for the kernel
-you're already using, which takes about a minute, and starts it straight away. After that, sound comes on
-by itself at every boot. You need the latest version of this project on the phone first: see
-[Updating to the latest version](#updating-to-the-latest-version).
+Also done **while Android is running**. It builds the missing drivers for the speaker and the headphone
+jack into one module for the kernel you're already using, which takes about a minute, and starts it. After
+that, sound comes on by itself at every boot. You need the latest version of this project on the phone
+first: see [Updating to the latest version](#updating-to-the-latest-version).
 
 ```bash
 cd ~/iphone-se-android15 && ./scripts/75-sound.sh
 ```
 
-If a video app was already open, close it completely and open it again. To check on it while something is
-playing: `./scripts/75-sound.sh --check`. To remove it: `./scripts/75-sound.sh --off`.
+If a video app was already open, close it completely and open it again.
 
-> The module is the one tested on a Samsung iPhone SE, where it came on by itself in two boots out of two.
-> The install script is a tidied-up version that hasn't been run on a phone yet.
+* **Check it** while something is playing: `./scripts/75-sound.sh --check`
+* **Headphones too quiet or too loud?** `./scripts/75-sound.sh --volume 25`. A lower number is louder: 50 is
+  silent and 0 is the loudest. It starts at 30. Go down in small steps, and take them out of your ears first.
+* **Remove it:** `./scripts/75-sound.sh --off`
+
+### Step 12 (optional): Turn on vibration
+
+Same idea, **while Android is running**. It installs a driver for the motor, and a small helper that connects
+it to Android. (Google's emulator image has a vibrator service that only pretends to vibrate.)
+
+```bash
+cd ~/iphone-se-android15 && ./scripts/80-vibration.sh
+```
+
+Then **shut Android down and boot it again**: Android only looks for a vibrator when it starts. To test it:
+`./scripts/80-vibration.sh --check`. To remove it: `./scripts/80-vibration.sh --off`.
+
+> Sound, the headphone jack and vibration were tested on a **Samsung** iPhone SE, where they start by
+> themselves after a restart. The TSMC version uses the same parts but hasn't been tested. These two install
+> scripts build exactly what was tested, but the scripts themselves haven't been run on a phone yet.
 
 ---
 
@@ -497,7 +517,8 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | `turdusra1n` can't find the phone / times out | Use a USB-A port directly on the PC (no hub) and re-enter DFU mode. palera1n's `-p` mode did not work on the development PC; turdus merula did. |
 | The phone restarts at the end of the bootloader text, before the Google logo | **Just try again:** go back into DFU mode and boot the same file. This happens at random, and the cause isn't known yet. The same boot file can crash once and start normally the next time, so one crash doesn't mean your build is bad. |
 | `SEND_PONGO_FAILED` in Terminal B | checkm8 missed. Go back into DFU mode and run the command again. |
-| No sound | Close the video app completely and open it again. Then run `./scripts/75-sound.sh --check`. If it says `skipped`, the phone restarted while the driver was loading: run `adb shell rm /data/se1/sound/trying` after `adb root`, and restart. |
+| No sound | Close the video app completely and open it again. Then run `./scripts/75-sound.sh --check`. If it says `skipped`, the phone restarted while the driver was loading: after `adb root`, run `adb shell rm /data/se1/sound/trying*` and restart. |
+| No vibration | Restart the phone once after Step 12. Then run `./scripts/80-vibration.sh --check`: it should give one long buzz and say `helper inside the vibrator service` with a number above 0. |
 | Play Store says "Device is not certified" | Expected on custom Android. Run `./scripts/70-playstore.sh --id` and register the number at [google.com/android/uncertified](https://www.google.com/android/uncertified). Keep the number private. |
 | An app "isn't compatible with your device" | The Play Store decides this. The phone isn't certified and has no camera or sensors in Android yet, and some apps require those. For YouTube, use `m.youtube.com` in Chrome. |
 | `boot.sh` waits forever for `enx020000000002` | The kernel didn't start: watch the phone screen. Re-enter DFU and try again. |
@@ -565,6 +586,8 @@ Without the hard work of others, this project would not have been possible:
 
 * **[OrchardLinux](https://github.com/OrchardLinux)**: the kernel, m1n1, firmware tooling and PowerVR Mesa driver that make touch, battery, charging and the GPU work
 * **[Mesa](https://mesa3d.org)**, Imagination Technologies and Google: the Vulkan driver, and the Android code that the GPU patch is based on
+* **The OrchardLinux contributors** behind the A9 sound port driver (Berkay Kösebay), the headphone chip driver
+  (ricktav) and the vibration motor's settings (sevi361), which sound and vibration here are built on
 * **[x-eon-max](https://github.com/x-eon-max)**: [pull request #1](https://github.com/imusingwinxp-ops/iPhone-SE-Android15/pull/1), moving the project to OrchardLinux
 * **[HoolockLinux](https://github.com/HoolockLinux)**: Linux and m1n1 for A7–A11 Apple devices (the first working version of this port)
 * **[Asahi Linux](https://asahilinux.org)**: m1n1, Apple drivers, the Z2 touch driver
