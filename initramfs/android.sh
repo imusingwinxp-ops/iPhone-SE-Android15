@@ -55,6 +55,8 @@ dmdev() {
   done
   return 1
 }
+# small read-ahead before anything is opened: big ones push useful files out of the 2 GB of memory
+for q in /sys/block/nbd[0-6]/queue /sys/block/dm-*/queue; do echo 64 > $q/read_ahead_kb; done 2>/dev/null
 SYS=$(dmdev system) || { echo "ANDROID: no dm device for system"; exit 1; }
 mkdir -p $R
 mount -o ro $SYS $R || exit 1
@@ -142,6 +144,32 @@ chmod 0644 $R/data/local.prop
 mkdir -p $R/data/se1
 cp -a /gfx $R/data/se1/gfx
 cp /netfix.sh $R/data/se1/netfix.sh
+# Extra files for Google's read-only folders, added with bind mounts (these need nothing special from
+# the kernel). Always: a feature that makes Android start its USB service, because Settings > Battery
+# crashes without it. Optional: the Play Store (scripts/70-playstore.sh), listed in the "dirs" file.
+PS=$R/data/se1/playstore
+mkdir -p $PS/product/etc/permissions; chmod 0755 $PS $PS/product $PS/product/etc $PS/product/etc/permissions
+printf '<permissions>\n<feature name="android.hardware.usb.accessory"/>\n</permissions>\n' > $PS/product/etc/permissions/se1-features.xml
+DIRS=$(cat $PS/dirs 2>/dev/null)
+case " $DIRS " in *" product/etc/permissions "*) ;; *) DIRS="$DIRS product/etc/permissions" ;; esac
+for d in $DIRS; do
+  O=/se1_orig; mkdir -p $O
+  [ -d $R/$d ] && mount -o bind $R/$d $O || { echo "se1: added: $d FAILED" > /dev/kmsg; continue; }
+  mount -t tmpfs -o mode=0755 tmpfs $R/$d
+  for e in $O/*; do
+    n=${e##*/}
+    if [ -e "$PS/$d/$n" ] || [ -c "$PS/$d/$n" ]; then continue; fi   # replaced or hidden below
+    if [ -L "$e" ]; then cp -a "$e" "$R/$d/$n"
+    elif [ -d "$e" ]; then mkdir "$R/$d/$n"; mount -o bind "$e" "$R/$d/$n"
+    elif [ -f "$e" ]; then : > "$R/$d/$n"; mount -o bind "$e" "$R/$d/$n"; fi
+  done
+  for e in $PS/$d/*; do
+    n=${e##*/}
+    if [ -d "$e" ]; then mkdir "$R/$d/$n"; mount -o bind "$e" "$R/$d/$n"
+    elif [ -f "$e" ]; then cp "$e" "$R/$d/$n"; chmod 0644 "$R/$d/$n"; fi
+  done
+  umount $O; echo "se1: added: $d ($(ls $R/$d | wc -l) entries)" > /dev/kmsg
+done
 rm -rf $R/data/se1/firmware; [ -d /lib/firmware ] && cp -r /lib/firmware $R/data/se1/firmware
 chmod 0755 $R/data/se1/netfix.sh
 # GPU driver (scripts/55-gpu.sh). netfix.sh renames it to .off if the display keeps crashing.

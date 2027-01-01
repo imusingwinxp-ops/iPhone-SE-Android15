@@ -3,15 +3,21 @@ D=/data/se1/vulkan.powervr.so
 V=/apex/com.google.cf.vulkan/lib64/hw/vulkan.pastel.so
 # Drivers reload their firmware after a reset: tell the kernel where it is now
 [ -d /data/se1/firmware/brcm ] && printf /data/se1/firmware > /sys/module/firmware_class/parameters/path
+# se1 memory: files come over USB and are slow to read again, compressed memory is fast. So compress
+# idle apps early and keep files cached. zswap would compress everything a second time.
+echo N > /sys/module/zswap/parameters/enabled
+echo never > /sys/kernel/mm/transparent_hugepage/enabled   # one is 32 MB with 16 KB pages
 if ! grep -q zram0 /proc/swaps && [ -e /sys/block/zram0/disksize ]; then
   Z=/dev/block/zram0; [ -e $Z ] || Z=/dev/zram0
   echo 1 > /sys/block/zram0/reset
-  echo 1073741824 > /sys/block/zram0/disksize && mkswap $Z && swapon $Z
-  echo 100 > /proc/sys/vm/swappiness
+  echo 2147483648 > /sys/block/zram0/disksize && mkswap $Z && swapon $Z
+  echo 180 > /proc/sys/vm/swappiness; echo 0 > /proc/sys/vm/page-cluster
   echo "<4>se1: zram $(grep -c zram0 /proc/swaps)" > /dev/kmsg
 fi
 last=; n=0; t=0
 while true; do
+  # small read-ahead (64 KB), also for disks that Android adds while it starts
+  if [ ${r:-0} -lt 24 ]; then r=$((${r:-0}+1)); for q in /sys/block/nbd[0-6]/queue /sys/block/dm-*/queue /sys/block/loop*/queue; do echo 64 > $q/read_ahead_kb; done 2>/dev/null; fi
   # adb gives root without asking: USB only, never over Wi-Fi
   for ipt in iptables ip6tables; do
     $ipt -w -C INPUT -i wlan0 -p tcp --dport 5555 -j DROP 2>/dev/null || $ipt -w -I INPUT -i wlan0 -p tcp --dport 5555 -j DROP

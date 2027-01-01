@@ -44,9 +44,17 @@ Intel UHD Graphics Xe 16EUs
 > This project is under active maintenance.
 
 > [!TIP]
-> **New: Wi-Fi works.** Android 15 scans, connects and goes online with the iPhone SE's own Wi-Fi chip,
-> on 2.4 and 5 GHz. A bug that made Android slow down, freeze and restart is fixed too.
+> **New: apps open almost twice as fast**, from 7.5 to 3.9 seconds on average
+> ([how it was measured](#how-fast-do-apps-open)). You can also add the **Google Play Store**
+> ([Step 10](#step-10-optional-add-the-google-play-store)), and **Settings > Battery** no longer crashes.
 > Already set up? See [Updating to the latest version](#updating-to-the-latest-version).
+
+<p align="center">
+  <img src="docs/images/speed-demo.gif" width="270" alt="Opening the app drawer and then the Play Store on an iPhone SE running Android 15">
+  <img src="docs/images/play-store-updates.jpg" width="249" alt="The Play Store downloading updates for Gboard, Google Drive and Speech Recognition on an iPhone SE"><br>
+  <b>In real time, not sped up</b>: the app drawer opens at once, and the Play Store is ready about 2 seconds after the tap. Right: updating apps over Wi-Fi.<br>
+  ▶ <a href="docs/video/speed-demo.mp4"><b>Full quality video</b></a> (7 seconds, no sound)
+</p>
 
 <p align="center">
   <img src="docs/images/wifi-browsing.jpg" width="270" alt="Chrome on an iPhone SE running Android 15, showing a Google search over Wi-Fi">
@@ -100,13 +108,14 @@ Intel UHD Graphics Xe 16EUs
 | Boot (checkm8 → PongoOS → m1n1 → Linux) | ✅ | tethered, from a PC, every boot |
 | Android 15 (16 KB pages) to home screen | ✅ | about 30 Seconds per boot |
 | Display | ✅ | 640×1136, on the boot framebuffer |
-| **Wi-Fi** | ✅ | **new:** Broadcom BCM43452. Finds networks on 2.4 and 5 GHz; tested online on 5 GHz with the Samsung version |
+| **Wi-Fi** | ✅ | Broadcom BCM43452. Finds networks on 2.4 and 5 GHz; tested online on 5 GHz with the Samsung version |
 | **GPU acceleration** | ✅ | PowerVR GT7600 through OrchardLinux's Mesa: OpenGL ES 3.1 (ANGLE) on Vulkan 1.2 |
-| **Memory compression (zram)** | ✅ | 1 GB of compressed swap in RAM, 2 GB total |
+| **Memory compression (zram)** | ✅ | 2 GB of compressed swap for the phone's 2 GB of RAM |
+| **Google Play Store** (optional) | ✅ | **new:** installs and updates apps. Google doesn't certify this phone, so some apps (YouTube's update, for example) say they aren't compatible |
 | **Overheating protection** | ✅ | the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | Working |
-| Battery level & charging | ✅ | real charge level in Android. Charges from the PC at up to 500 mA, which is less than Android uses when busy, so start with a well-charged battery |
+| Battery level & charging | ✅ | real charge level in Android, and Settings > Battery works. Charges from the PC at up to 500 mA, which is less than Android uses when busy, so start with a well-charged battery |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |
@@ -148,6 +157,24 @@ How System UI got there (typical / 99th percentile frame):
 
 <sub>The first two rows were measured on a TSMC iPhone SE soon after restarting its display, the last one on a
 Samsung iPhone SE after a clean boot, so this shows progress rather than a strict comparison.</sub>
+
+### How fast do apps open?
+
+Average time to open an app, and how much had to be read from the PC over USB during the test. All rows
+come from the same Samsung iPhone SE on the same day, each change added to the ones above it. The last row
+is from a second run after the phone had cooled down, where 128 KB took 4.3 s.
+
+| Setup | Average app start | Read over USB |
+|---|---|---|
+| Before | 7.5 s | 4.2 GB |
+| zswap and huge pages off | 7.0 s | 3.9 GB |
+| + 2 GB zram, used early (swappiness 180) | 5.5 s | 2.7 GB |
+| + 128 KB read-ahead | 4.1 s | 1.7 GB |
+| **+ 64 KB read-ahead** (used now) | **3.9 s** | **1.6 GB** |
+
+Android kept throwing files out of memory and fetching them again over USB. Compressing idle apps and
+fetching less at a time leaves room to keep those files. An app that is still in memory opens much faster
+than this.
 
 <p align="center">
   <img src="docs/images/kernel-boot-log.jpg" width="200" alt="Linux kernel booting">
@@ -342,6 +369,26 @@ Download the **Linux** version from [sep.lol](https://sep.lol), extract it into 
 and follow its own guide to get the phone into **DFU mode**. If you already boot iOS tethered with
 turdus merula, you have everything you need; keep using your `block/…` file as shown below.
 
+### Step 10 (optional): Add the Google Play Store
+
+Do this after your first successful boot, **while Android is running**. The script downloads the version
+of Google's Android 15 image that includes the Play Store, asks you to accept Google's licence, takes
+the store app out of it on your PC and copies it to the phone's `/data`. It needs about 9 GB of free space
+for a while. Nothing from Google is included in this repository.
+
+```bash
+cd ~/iphone-se-android15 && ./scripts/70-playstore.sh
+```
+
+Then shut Android down and boot it again. To check it: `./scripts/70-playstore.sh --check`.
+To switch it off: `./scripts/70-playstore.sh --off`.
+
+Use a spare Google account, because this system
+isn't secure (see the [disclaimer](#legal-disclaimer)).
+
+> This is a tidied-up version of the script that installed the Play Store on the test phone. This exact
+> version hasn't been run on a phone yet. If it stops, please open an issue with its last lines.
+
 ---
 
 ## Booting the phone
@@ -399,6 +446,17 @@ cd ~/iphone-se-android15 && git pull
 ./scripts/10-kernel.sh && ./scripts/30-busybox.sh && ./scripts/55-gpu.sh && ./scripts/60-initramfs.sh
 ```
 
+**Is Wi-Fi already working for you?** Then the kernel and drivers haven't changed since, and this is enough
+for the speed-up and the Battery fix:
+
+```bash
+cd ~/iphone-se-android15 && cp ~/se1-work/boot/m1n1-android.bin ~/se1-work/boot/m1n1-android-old.bin
+git pull && ./scripts/60-initramfs.sh
+```
+
+The first command keeps your old boot file. To go back to it:
+`cp ~/se1-work/boot/m1n1-android-old.bin ~/se1-work/boot/m1n1-android.bin`
+
 ### Handy commands (while it's running)
 
 ```bash
@@ -416,6 +474,9 @@ grep -a 'ANDROID:\|se1:' ~/se1-work/boot-kmsg.log    # boot messages from our sc
 | Problem | Fix |
 |---|---|
 | `turdusra1n` can't find the phone / times out | Use a USB-A port directly on the PC (no hub) and re-enter DFU mode. palera1n's `-p` mode did not work on the development PC; turdus merula did. |
+| The phone restarts right where the big bootloader text ends | Known problem, cause not found yet: some rebuilt kernels with extra options switched on restart before Linux starts. Go back to a boot file that worked, and keep a copy of it before you change kernel options. |
+| Play Store says "Device is not certified" | Expected on custom Android. Run `./scripts/70-playstore.sh --id` and register the number at [google.com/android/uncertified](https://www.google.com/android/uncertified). Keep the number private. |
+| An app "isn't compatible with your device" | The Play Store decides this. The phone isn't certified and has no camera or sensors in Android yet, and some apps require those. For YouTube, use `m.youtube.com` in Chrome. |
 | `boot.sh` waits forever for `enx020000000002` | The kernel didn't start: watch the phone screen. Re-enter DFU and try again. |
 | Phone waits for `PC at 172.16.42.2` / no ping | Run `sudo dmesg \| grep -i 'cdc_ncm\|mfi\|timed out'`. `apple_mfi_fastcharge` must not be loaded (`lsmod \| grep mfi` should print nothing; reboot the PC after Step 2). Check NetworkManager isn't managing the link: `nmcli device`. |
 | Stuck at `dmctl` / partitions don't connect | `sudo ss -ltnp \| grep 10809` must show nbd-server. If your firewall is on, check `sudo ufw status` lists ports 10809 and 5556. |

@@ -26,7 +26,7 @@ SRC="$SDK/system-images/android-35/google_apis_ps16k/arm64-v8a"
 say "Splitting the super image into partitions"
 [ -d "$SE1_WORK/lpunpack" ] || git clone --depth 1 https://github.com/unix3dgforce/lpunpack "$SE1_WORK/lpunpack"
 mkdir -p "$A/super"
-python3 "$SE1_WORK/lpunpack/lpunpack.py" "$SRC/system.img" "$A/super"
+python3 "$SE1_REPO/tools/unpack_super.py" "$SE1_WORK/lpunpack/lpunpack.py" "$SRC/system.img" "$A/super"
 for p in system system_ext product vendor system_dlkm; do
   [ -f "$A/super/$p.img" ] || fail "partition $p.img missing after lpunpack"
   ok "$p.img ($(du -h "$A/super/$p.img" | cut -f1))"
