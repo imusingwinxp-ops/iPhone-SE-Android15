@@ -47,9 +47,12 @@ Intel UHD Graphics Xe 16EUs
 > **New: Wi-Fi works.** Android 15 scans, connects and goes online with the iPhone SE's own Wi-Fi chip,
 > on 2.4 and 5 GHz. A bug that made Android slow down, freeze and restart is fixed too.
 > Already set up? See [Updating to the latest version](#updating-to-the-latest-version).
->
-> Also recent: **GPU acceleration** with the phone's own PowerVR GT7600, and support for both chip
-> versions of the iPhone SE (**TSMC** and **Samsung**).
+
+<p align="center">
+  <img src="docs/images/wifi-browsing.jpg" width="270" alt="Chrome on an iPhone SE running Android 15, showing a Google search over Wi-Fi">
+  <img src="docs/images/wifi-networks.jpg" width="270" alt="Android's Internet settings on an iPhone SE, connected to Wi-Fi (network names blurred)"><br>
+  <b>Online over the iPhone SE's own Wi-Fi chip</b>: browsing in Chrome, and connected in Settings (network names blurred).
+</p>
 
 <p align="center">
   <img src="docs/images/home-screen.jpg" width="260" alt="Android 15 home screen on an iPhone SE">
@@ -99,7 +102,7 @@ Intel UHD Graphics Xe 16EUs
 | **Overheating protection** | ✅ | the GPU and CPU slow down when hot |
 | Touchscreen | ✅ | OrchardLinux Z2 driver + firmware from Apple's iOS restore image |
 | Buttons (power, home, volume, mute switch) | ✅ | Working |
-| Battery level & charging | ✅ | real charge level in Android, fast charging works |
+| Battery level & charging | ✅ | real charge level in Android. Charges from the PC at up to 500 mA, which is less than Android uses when busy, so start with a well-charged battery |
 | Temperature sensors | ✅ | CPU and battery temperatures readable |
 | adb over USB networking | ✅ | `172.16.42.1:5555` |
 | Mirror / control from the PC (optional) - touch is working| ✅ | via [scrcpy](https://github.com/Genymobile/scrcpy): handy for screenshots or typing with a keyboard |

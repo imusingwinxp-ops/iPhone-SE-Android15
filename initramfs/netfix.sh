@@ -13,8 +13,8 @@ fi
 last=; n=0; t=0
 while true; do
   # adb gives root without asking: USB only, never over Wi-Fi
-  for t in iptables ip6tables; do
-    $t -w -C INPUT -i wlan0 -p tcp --dport 5555 -j DROP 2>/dev/null || $t -w -I INPUT -i wlan0 -p tcp --dport 5555 -j DROP
+  for ipt in iptables ip6tables; do
+    $ipt -w -C INPUT -i wlan0 -p tcp --dport 5555 -j DROP 2>/dev/null || $ipt -w -I INPUT -i wlan0 -p tcp --dport 5555 -j DROP
   done
   ip rule show priority 98 | grep -q 172.16.42 || ip rule add from 172.16.42.1 lookup main priority 98
   ip rule show priority 99 | grep -q 172.16.42 || ip rule add to 172.16.42.0/24 lookup main priority 99
